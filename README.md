@@ -26,7 +26,40 @@ TFT_eSPI, asi que se ve parecida, no identica.*
   boot_app0 en 0xE000 y app en 0x10000 (magic 0xE9).
 - **Pendiente:** prueba en placa real (pantalla, tactil, SD).
 
-## Tutorial de instalacion
+## Ejecutable .deb para Ubuntu (recomendado)
+
+`nicemcu-marauder_1.0.0_all.deb` trae todo junto: ventana grafica
+fachera, firmware incluido, esptool integrado, respaldo del
+Factory UI, flasheo, restauracion y verificacion. No necesitas
+instalar esptool a mano.
+
+```bash
+sudo apt install ./nicemcu-marauder_1.0.0_all.deb
+nicemcu-marauder
+```
+
+Tambien aparece en el menu de aplicaciones como **NiceMCU
+Marauder**. Orden seguro en la ventana: **Detectar placa ->
+1. Respaldo Factory UI -> 2. Flashear Marauder**. El respaldo se
+verifica solo: debe pesar 4.194.304 bytes y muestra su SHA-256.
+El paquete incluye regla udev para el CH340, asi que no necesitas
+sudo para el puerto serie tras reconectar la placa.
+
+CLI equivalente:
+
+```bash
+nicemcu-marauder ports
+nicemcu-marauder detect  --port /dev/ttyUSB0
+nicemcu-marauder backup  --port /dev/ttyUSB0 --out factory-ui-respaldo.bin
+nicemcu-marauder flash   --port /dev/ttyUSB0
+nicemcu-marauder restore --port /dev/ttyUSB0 --in factory-ui-respaldo.bin
+nicemcu-marauder verify
+```
+
+SHA-256 del .deb 1.0.0:
+`1edabc0a17c30472447fd972facdbd79417ac0af7c1a6fcad0a596f04e6a8201`
+
+## Tutorial de instalacion manual
 
 ### Que necesitas
 
