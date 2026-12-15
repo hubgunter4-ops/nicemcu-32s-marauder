@@ -1,0 +1,226 @@
+diff --git a/User_Setup_Select.h b/User_Setup_Select.h
+index de888d4..63c4abe 100644
+--- a/User_Setup_Select.h
++++ b/User_Setup_Select.h
+@@ -34,6 +34,7 @@
+ //#include <User_Setup_pocket_sdr_3.h>
+ //#include <User_Setup_cyd_micro.h>
+ //#include <User_Setup_cyd_guition.h>
++//#include <User_Setup_nicemcu_32s.h>
+ //#include <User_Setup_cyd_2usb.h>
+ //#include <User_Setup_marauder_m5cardputer.h>
+ //#include <User_Setup_marauder_m5cardputer_adv.h>
+diff --git a/esp32_marauder/Display.cpp b/esp32_marauder/Display.cpp
+index ef4eee8..eab8dec 100644
+--- a/esp32_marauder/Display.cpp
++++ b/esp32_marauder/Display.cpp
+@@ -337,6 +337,53 @@ void Display::drawBootSplash() {
+     tft.display(true);
+     return;
+   #endif
++
++  #ifdef MARAUDER_NICEMCU_32S
++    // Splash propio NiceMCU: radar neon sobre negro, teal + magenta.
++    {
++      const uint16_t TEAL = 0x07F3;    // aprox #00E5C0
++      const uint16_t TEAL_D = 0x03A2;  // teal oscuro
++      const uint16_t MAG = 0xF81F;     // magenta neon
++      const uint16_t BG = 0x0841;      // casi negro azulado
++      tft.fillScreen(BG);
++      // Rejilla de puntos
++      for (int gx = 12; gx < width; gx += 24)
++        for (int gy = 12; gy < height; gy += 24)
++          tft.drawPixel(gx, gy, TEAL_D);
++      // Marco neon
++      tft.drawRect(4, 4, width - 8, height - 8, TEAL);
++      tft.drawRect(6, 6, width - 12, height - 12, TEAL_D);
++      // Radar
++      const int cx = width / 2, cy = 128;
++      tft.drawCircle(cx, cy, 62, TEAL_D);
++      tft.drawCircle(cx, cy, 44, TEAL);
++      tft.drawCircle(cx, cy, 26, TEAL_D);
++      tft.drawFastHLine(cx - 62, cy, 124, TEAL_D);
++      tft.drawFastVLine(cx, cy - 62, 124, TEAL_D);
++      tft.drawLine(cx, cy, cx + 44, cy - 44, MAG);
++      tft.drawLine(cx, cy, cx + 45, cy - 43, MAG);
++      tft.fillCircle(cx + 30, cy - 18, 3, MAG);
++      tft.fillCircle(cx - 36, cy + 22, 3, TEAL);
++      tft.fillCircle(cx, cy, 4, TEAL);
++      // Titulo
++      tft.setTextWrap(false);
++      tft.setFreeFont(NULL);
++      tft.setTextSize(3);
++      tft.setTextColor(TEAL, BG);
++      tft.drawCentreString("MARAUDER", cx, 208, 1);
++      tft.setTextSize(1);
++      tft.setTextColor(MAG, BG);
++      tft.drawCentreString("FRIJOL EDITION", cx, 240, 1);
++      tft.setTextColor(TFT_WHITE, BG);
++      tft.drawCentreString("NiceMCU_32S - Manuel", cx, 260, 1);
++      tft.setTextColor(TEAL, BG);
++      tft.drawCentreString(version_number, cx, 282, 1);
++      tft.setTextColor(TFT_WHITE, BG);
++      tft.drawCentreString("Inicializando...", cx, 298, 1);
++      tft.setTextSize(1);
++      return;
++    }
++  #endif
+   #if defined(MARAUDER_CYD_3_5_INCH) || defined(MARAUDER_PANCAKE)
+     constexpr bool half_scale_logo = true;
+   #else
+diff --git a/esp32_marauder/configs.h b/esp32_marauder/configs.h
+index 435a4e1..03aceae 100644
+--- a/esp32_marauder/configs.h
++++ b/esp32_marauder/configs.h
+@@ -34,6 +34,7 @@
+   //#define MARAUDER_CYD_MICRO // 2432S028
+   //#define MARAUDER_CYD_2USB // Another 2432S028 but it has tWo UsBs OoOoOoO
+   //#define MARAUDER_CYD_GUITION // ESP32-2432S024 GUITION
++  //#define MARAUDER_NICEMCU_32S // NiceMCU_32S DEV2.0 ST7789 + CST816D
+   //#define MARAUDER_CYD_3_5_INCH
+   //#define MARAUDER_C5
+   //#define MARAUDER_T_DONGLE_C5
+@@ -53,6 +54,18 @@
+     #define MARAUDER_PANCAKE
+     #define MARAUDER_WS_C5_35_OVERRIDE
+   #endif
++  // NiceMCU_32S DEV2.0: misma geometria/funciones que CYD Guition
++  // (240x320, LED RGB 4/16/17, SD_CS 5 hipotesis, GPS en conector I2C),
++  // pero pantalla ST7789 (DC12/BL25) y tactil capacitivo CST816D I2C.
++  #ifdef MARAUDER_NICEMCU_32S
++    #define MARAUDER_CYD_GUITION
++    #define MARAUDER_NICEMCU_32S_OVERRIDE
++    #define HAS_CAP_TOUCH
++    #define CTP_RST -1
++    #define CTP_SDA 33
++    #define CTP_SCL 32
++    #define CTP_INT 36
++  #endif
+   //// END BOARD TARGETS
+ 
+   // The official Arduino board package supplies this identifier for the XIAO
+@@ -113,6 +126,8 @@
+     #define HARDWARE_NAME "CYD 2432S028 2USB"
+   #elif defined(MARAUDER_CYD_3_5_INCH)
+     #define HARDWARE_NAME "CYD 3.5inch"
++  #elif defined(MARAUDER_NICEMCU_32S)
++    #define HARDWARE_NAME "NiceMCU_32S DEV2.0"
+   #elif defined(MARAUDER_CYD_GUITION)
+     #define HARDWARE_NAME "CYD 2432S024 GUITION"
+   #elif defined(MARAUDER_KIT)
+@@ -2012,7 +2027,11 @@
+       #define GREENBUTTON_W (FRAME_W/2)
+       #define GREENBUTTON_H FRAME_H
+     
++      #ifdef MARAUDER_NICEMCU_32S
++      #define STATUSBAR_COLOR 0x03A2
++      #else
+       #define STATUSBAR_COLOR 0x4A49
++      #endif
+     
+       #define KIT_LED_BUILTIN 13
+     #endif
+diff --git a/esp32_marauder/ft6336.h b/esp32_marauder/ft6336.h
+index 81d9065..77a6086 100644
+--- a/esp32_marauder/ft6336.h
++++ b/esp32_marauder/ft6336.h
+@@ -7,6 +7,41 @@
+ #include <Wire.h>
+ #include "ws_c5_exio.h"
+ 
++#ifdef MARAUDER_NICEMCU_32S
++// CST816D (NiceMCU_32S DEV2.0): I2C 0x15, registro 0x02, paquete de
++// 5 bytes [dedos, x_hi, x_lo, y_hi, y_lo], nativo vertical 240x320.
++// Pines fabricante: SDA 33, SCL 32, INT 36, reset compartido GPIO2
++// con el panel (no pulsar aqui; TFT_eSPI ya lo pulsa como TFT_RST).
++static void ft6336_init() {
++    pinMode(CTP_INT, INPUT);
++    Wire.begin(CTP_SDA, CTP_SCL, 400000U);
++    Serial.println("[Touch] CST816D NiceMCU init (SDA33 SCL32 INT36)");
++}
++static int8_t ft6336_read_raw(uint16_t *raw_x, uint16_t *raw_y) {
++    Wire.beginTransmission(0x15);
++    Wire.write(0x02);
++    if (Wire.endTransmission(false) != 0) return -1;
++    if (Wire.requestFrom(0x15, 5) != 5) {
++        while (Wire.available() > 0) Wire.read();
++        return -1;
++    }
++    uint8_t packet[5];
++    for (int i = 0; i < 5; i++) packet[i] = (uint8_t)Wire.read();
++    if (packet[0] == 0) return 0;
++    *raw_x = ((uint16_t)(packet[1] & 0x0F) << 8) | packet[2];
++    *raw_y = ((uint16_t)(packet[3] & 0x0F) << 8) | packet[4];
++    if (*raw_x >= TFT_WIDTH || *raw_y >= TFT_HEIGHT) return 0;
++    return 1;
++}
++static uint8_t ft6336_update(uint16_t *x, uint16_t *y) {
++    uint16_t raw_x, raw_y;
++    if (ft6336_read_raw(&raw_x, &raw_y) != 1) return 0;
++    *x = raw_x;
++    *y = raw_y;
++    return 1;
++}
++#else
++
+ #define FT6336_ADDR      0x38
+ #define FT6336_TD_STATUS 0x02
+ #define FT6336_T1_XH     0x03
+@@ -129,5 +164,7 @@ static uint8_t ft6336_update(uint16_t *x, uint16_t *y) {
+     return 1;
+ }
+ 
++#endif // MARAUDER_NICEMCU_32S
++
+ #endif // HAS_CAP_TOUCH
+ #endif // ft6336_h
+diff --git a/User_Setup_nicemcu_32s.h b/User_Setup_nicemcu_32s.h
+new file mode 100644
+index 0000000..a441863
+--- /dev/null
++++ b/User_Setup_nicemcu_32s.h
+@@ -0,0 +1,44 @@
++// User_Setup_nicemcu_32s.h
++// TFT_eSPI setup para NiceMCU_32S DEV2.0 (NiceMCU-32S-DEV_2.8IPS)
++// Pines tomados de NiceMCU-01/NiceMCU-32S-DEV_2.8IPS
++// include/nicemcu/board_config.h (commit d4a4d29):
++//   MOSI 13, SCLK 14, CS 15, DC 12, reset compartido 2, BL 25, 24 MHz,
++//   color RGB con inversion activada en el driver de fabrica.
++// OJO: no es el pinout CYD/JC2432W328C (ahi DC=2, MISO=12, BL=27).
++// Aqui DC=12, asi que TFT_MISO no debe definirse en 12: el panel no
++// tiene MISO conectado (miso_io_num = GPIO_NUM_NC en fabrica).
++
++#define ST7789_DRIVER
++#define TFT_WIDTH  240
++#define TFT_HEIGHT 320
++#define TFT_RGB_ORDER TFT_RGB
++#define TFT_INVERSION_ON
++
++#define TFT_MOSI 13
++#define TFT_SCLK 14
++#define TFT_CS   15
++#define TFT_DC   12
++#define TFT_RST   2
++#define TFT_BL   25
++#define TFT_BACKLIGHT_ON HIGH
++
++// Tactil CST816D por I2C (SDA 33, SCL 32, INT 36, dir 0x15):
++// no hay chip select SPI de tactil.
++#define TOUCH_CS -1
++
++#define LOAD_GLCD
++#define LOAD_FONT2
++#define LOAD_FONT4
++#define LOAD_FONT6
++#define LOAD_FONT7
++#define LOAD_FONT8
++#define LOAD_GFXFF
++#define SMOOTH_FONT
++
++// Fabrica usa 24 MHz; 27 MHz es el valor habitual Marauder/CYD.
++// Empezar en 24 MHz por ser el valor confirmado del fabricante.
++#define SPI_FREQUENCY       24000000
++#define SPI_READ_FREQUENCY  20000000
++#define SPI_TOUCH_FREQUENCY  2500000
++
++#define USE_HSPI_PORT
