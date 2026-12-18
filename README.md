@@ -1,4 +1,57 @@
-# Marauder para NiceMCU_32S DEV2.0 — FrijolosoEdition
+# Marauder Frijol 1.3.0 — Horus + Paneles (NiceMCU_32S)
+
+Version vigente: **1.3.0**. Splash **Horus neon** predeterminado
+(barrido + barra teal/magenta); el cachorro FrijolosoEdition queda
+como alterna historica, sin borrar.
+
+## Menu separado por categorias
+
+- **WiFi**: Sniffers / Scanners / Attacks / General (existentes) +
+  Panel Canales 2.4 + Panel Red Defensiva.
+- **Bluetooth**: Sniffers / Attacks (existentes) + Panel BLE Defensivo.
+- **Paneles**: ContaIA, Reloj NTP, Canales 2.4, Red Defensiva,
+  BLE Defensivo, Sistema/SD, Frijoloso, Sensores I2C,
+  Modulos CC1101/LoRa/NFC, Calibracion Touch, Ayuda, Acerca de.
+- **Recon**: WiFi/BLE existentes.
+- **Sistema**: actualizacion, archivos, brillo, info, ajustes,
+  Panel Sistema/SD, calibracion, ayuda, acerca de.
+- **Reboot**.
+
+## Navegacion
+
+- Tocar una fila entra directo. Mantener tercio superior/inferior
+  desplaza con repeticion. Deslizar arriba/abajo cambia de pagina,
+  deslizar derecha regresa. Tocar el banner pagina arriba; el borde
+  inferior, pagina abajo. La lista gira al final (wrap), muestra
+  contador posicion/total y barra de desplazamiento, y recuerda
+  donde estabas al volver. BOOT corto entra, BOOT largo regresa.
+  Un scroll nunca selecciona por accidente.
+
+## Paneles
+
+Defensivos y de utilidad, con datos reales o aviso honesto:
+canales 1-13 con recomendado 1/6/11; red defensiva con linea base
+en NVS (AP nuevos, SSID gemelos, abiertas); BLE con aviso de
+rastreadores; ContaIA mide conexion TCP al puerto 443 de
+contaia.site, academy.contaia.site y api.contaia.site usando el
+WiFi guardado en la placa (ninguna clave va en el firmware);
+reloj NTP America/Mexico_City; sistema/SD; sensores I2C
+(SDA33/SCL32, BME280 0x76/0x77); modulos CC1101/LoRa/NFC como
+"no detectado" con cableado, sin datos inventados.
+
+## Flasheo
+
+Instala el .deb y flashea desde la ventana o CLI. Al flashear debe
+decir **Wrote 1808224 bytes**. Merged 1.808.224 bytes,
+SHA-256 `80568761e029c327736ef99ff67d3c98123c5a53fb6ed2f38da873dab244a85d`.
+App 1.736.945 bytes (88% de la particion de 1.966.080).
+
+---
+
+---
+
+# Historial
+
 
 ESP32 Marauder v1.21.1 adaptado a la placa **NiceMCU_32S DEV2.0**
 (ESP32 clasico D0WD-V3, 4 MB flash, pantalla 2.8" 240x320 ST7789,
@@ -6,13 +59,13 @@ tactil capacitivo CST816D por I2C, CH340C USB-C, SD, LED RGB).
 
 > Uso previsto: **solo laboratorio y redes propias o autorizadas.**
 
-## Release vigente: 1.2.0
+## Release anterior: 1.2.0
 
 **`nicemcu-marauder_1.2.0_all.deb.b64`** (en la raiz de `main`) — splash cachorro
 FrijolosoEdition predeterminado, touch espejado y BOOT = entrar.
 Decodificar e instalar como se indica abajo.
 
-## Splash predeterminado: el cachorro FrijolosoEdition
+## Splash anterior: el cachorro FrijolosoEdition (alterna en 1.3.0)
 
 El splash **predeterminado** es el **cachorro neon teal sobre negro**
 con el texto **FrijolosoEdition**, revelado por barrido y barra de

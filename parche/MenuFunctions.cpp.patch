@@ -1,0 +1,409 @@
+--- /home/hatch/workspace/nicemcu-marauder-build/marauder/esp32_marauder/MenuFunctions.cpp	2026-12-18 05:14:41.143482210 +0000
++++ marauder/esp32_marauder/MenuFunctions.cpp	2026-12-18 19:29:23.617299543 +0000
+@@ -1,6 +1,6 @@
+ #include "MenuFunctions.h"
+ #ifdef MARAUDER_NICEMCU_32S
+-  #include "RemoteControl.h"
++  #include "Panels.h"
+ #endif
+ #include "MenuMarquee.h"
+ #include "CommandLine.h"
+@@ -803,29 +803,99 @@
+               held_button == DOWN_BUTTON, currentTime);
+         #endif
+         #ifdef MARAUDER_NICEMCU_32S
+-          // NiceMCU_32S: desplazamiento touch como siempre (tercios
+-          // superior/inferior = UP/DOWN), pero entrar a la opcion es con
+-          // el boton fisico BOOT (GPIO0). El boton RST va al pin EN de
+-          // reset por hardware: al pulsarlo la placa reinicia y el
+-          // firmware nunca lo ve, asi que no puede usarse como OK.
+-          // BOOT en cambio es un GPIO legible (activo en LOW); solo
+-          // entra en modo descarga si se mantiene durante el arranque.
+-          // El tercio central touch ya no selecciona, para no entrar
+-          // por accidente al desplazarse.
+-          menu_button = up_event ? UP_BUTTON :
+-                        down_event ? DOWN_BUTTON : -1;
++          // NiceMCU_32S navegacion 1.3.0:
++          // - Tocar una fila entra directo a esa opcion.
++          // - Mantener tercio superior/inferior desplaza (repeticion).
++          // - Deslizar arriba/abajo cambia de pagina; derecha regresa.
++          // - Tocar banner = pagina arriba; borde inferior = pagina abajo.
++          // - BOOT corto entra, BOOT largo regresa. RST es reset HW.
++          // Un scroll nunca selecciona: el tap exige poco movimiento.
++          menu_button = -1;
+           {
++            static bool touch_active = false;
++            static uint16_t ts_x = 0, ts_y = 0, tl_x = 0, tl_y = 0;
++            static uint32_t touch_start_ms = 0, last_repeat_ms = 0;
++            static bool hold_scrolled = false;
++            const int list_size = (current_menu && current_menu->list)
++                                      ? current_menu->list->size() : 0;
++            auto go_back = [this]() {
++              if (current_menu && current_menu->parentMenu)
++                this->changeMenu(current_menu->parentMenu, true);
++            };
++            auto go_page = [this, list_size](int delta) {
++              if (!list_size) return;
++              int sel = (int)current_menu->selected + delta;
++              if (sel >= list_size) sel = 0;                    // wrap
++              if (sel < 0) sel = list_size - 1;                 // wrap
++              current_menu->selected = sel;
++              const int start =
++                  (sel / BUTTON_SCREEN_LIMIT) * BUTTON_SCREEN_LIMIT;
++              this->buildButtons(current_menu, start);
++              this->displayCurrentMenu(start);
++            };
++            if (pressed && !touch_active) {
++              touch_active = true;
++              hold_scrolled = false;
++              ts_x = tl_x = t_x; ts_y = tl_y = t_y;
++              touch_start_ms = currentTime;
++              last_repeat_ms = currentTime;
++            } else if (pressed && touch_active) {
++              tl_x = t_x; tl_y = t_y;
++              const bool still = abs((int)t_x - (int)ts_x) < 30 &&
++                                 abs((int)t_y - (int)ts_y) < 30;
++              if (still && currentTime - touch_start_ms >= 450 &&
++                  currentTime - last_repeat_ms >= 150) {
++                last_repeat_ms = currentTime;
++                if (ts_y < TFT_HEIGHT / 3) {
++                  menu_button = UP_BUTTON; hold_scrolled = true;
++                } else if (ts_y >= TFT_HEIGHT * 2 / 3) {
++                  menu_button = DOWN_BUTTON; hold_scrolled = true;
++                }
++              }
++            } else if (!pressed && touch_active) {
++              touch_active = false;
++              const int dx = (int)tl_x - (int)ts_x;
++              const int dy = (int)tl_y - (int)ts_y;
++              const uint32_t dur = currentTime - touch_start_ms;
++              if (!hold_scrolled && list_size > 0) {
++                if (dx > 60 && abs(dy) < 60) {
++                  go_back();                                    // regresar
++                } else if (dy < -45 && abs(dx) < 60) {
++                  go_page(BUTTON_SCREEN_LIMIT);                 // pagina sig.
++                } else if (dy > 45 && abs(dx) < 60) {
++                  go_page(-BUTTON_SCREEN_LIMIT);                // pagina ant.
++                } else if (dur < 450 && abs(dx) < 35 && abs(dy) < 35) {
++                  if (ts_y < 42) {
++                    go_page(-BUTTON_SCREEN_LIMIT);
++                  } else if (ts_y >= TFT_HEIGHT - 12) {
++                    go_page(BUTTON_SCREEN_LIMIT);
++                  } else {
++                    const int row_top = KEY_Y - KEY_H / 2;
++                    const int row = ((int)ts_y - row_top) /
++                                    (KEY_H + KEY_SPACING_Y);
++                    const int idx = this->menu_start_index + row;
++                    if (row >= 0 && row < BUTTON_SCREEN_LIMIT &&
++                        idx < list_size) {
++                      current_menu->selected = idx;
++                      menu_button = SELECT_BUTTON;              // toque en fila
++                    }
++                  }
++                }
++              }
++            }
++            // BOOT: corto entra, largo regresa (con anti-rebote 30 ms)
+             static bool boot_init = false;
+-            static bool boot_prev_high = true;
+             static bool boot_stable_high = true;
++            static bool boot_prev_high = true;
+             static uint32_t boot_change_ms = 0;
++            static uint32_t boot_press_ms = 0;
++            static bool boot_long_fired = false;
+             if (!boot_init) {
+               pinMode(0, INPUT_PULLUP);
+-              boot_prev_high = digitalRead(0) == HIGH;
+-              boot_stable_high = boot_prev_high;
++              boot_prev_high = boot_stable_high = digitalRead(0) == HIGH;
+               boot_change_ms = currentTime;
+               boot_init = true;
+-              Serial.println("[Menu] NiceMCU BOOT (GPIO0) = SELECT");
++              Serial.println("[Menu] NiceMCU BOOT corto=entrar largo=regresar");
+             }
+             const bool boot_now_high = digitalRead(0) == HIGH;
+             if (boot_now_high != boot_prev_high) {
+@@ -834,7 +904,18 @@
+             } else if (boot_stable_high != boot_now_high &&
+                        currentTime - boot_change_ms >= 30) {
+               boot_stable_high = boot_now_high;
+-              if (!boot_stable_high) menu_button = SELECT_BUTTON;
++              if (!boot_stable_high) {
++                boot_press_ms = currentTime;
++                boot_long_fired = false;
++              } else if (!boot_long_fired &&
++                         currentTime - boot_press_ms < 700) {
++                menu_button = SELECT_BUTTON;
++              }
++            }
++            if (!boot_stable_high && !boot_long_fired &&
++                currentTime - boot_press_ms >= 700) {
++              boot_long_fired = true;
++              go_back();
+             }
+           }
+         #else
+@@ -842,13 +923,6 @@
+                         down_event ? DOWN_BUTTON :
+                         released_button == SELECT_BUTTON ? SELECT_BUTTON : -1;
+         #endif
+-        #ifdef MARAUDER_NICEMCU_32S
+-          // Boton virtual desde la app Frijoloso Remote (WiFi/TCP)
+-          if (menu_button < 0) {
+-            int8_t remote_button = remote_obj.takeButton(currentTime);
+-            if (remote_button >= 0) menu_button = remote_button;
+-          }
+-        #endif
+       } else {
+         menu_touch_up_repeat.reset();
+         menu_touch_down_repeat.reset();
+@@ -2289,6 +2363,7 @@
+   bluetoothMenu.buildKind = MenuBuildKind::BLUETOOTH_ROOT;
+ #endif
+   deviceMenu.buildKind = MenuBuildKind::DEVICE_ROOT;
++  panelsMenu.buildKind = MenuBuildKind::PANELS;
+   #ifdef HAS_GPS
+     if (gps_obj.getGpsModuleStatus()) {
+       gpsMenu.buildKind = MenuBuildKind::GPS_ROOT;
+@@ -2376,10 +2451,11 @@
+   reconMenu.buildKind = MenuBuildKind::RECON;
+ 
+   // Work menu names
+-  mainMenu.name = text_table1[6];
++  mainMenu.name = "Marauder Frijol";
+   reconMenu.name = "Recon";
+-  wifiMenu.name = text_table1[7];
+-  deviceMenu.name = text_table1[9];
++  wifiMenu.name = "WiFi";
++  deviceMenu.name = "Sistema";
++  panelsMenu.name = "Paneles";
+   failedUpdateMenu.name = text_table1[11];
+   confirmMenu.name = text_table1[13];
+   updateMenu.name = text_table1[15];
+@@ -2390,7 +2466,7 @@
+   #ifdef HAS_MINI_SCREEN
+     geofenceRadiusMenu.name = "Radius (miles)";
+   #endif
+-  bluetoothMenu.name = text_table1[19];
++  bluetoothMenu.name = "Bluetooth";
+   wifiSnifferMenu.name = text_table1[20];
+   wifiScannerMenu.name = "Scanners";
+   wifiAttackMenu.name = text_table1[21];
+@@ -5053,17 +5129,28 @@
+ 
+   switch (menu->buildKind) {
+     case MenuBuildKind::MAIN:
+-      this->addNodes(menu, "Recon", TFTMAGENTA, GENERAL_APPS, [this]() {
+-        this->changeMenu(&reconMenu, true);
+-      });
+-      this->addNodes(menu, text_table1[7], TFTGREEN, WIFI, [this]() {
++      // Categorias separadas (1.3.0): WiFi / Bluetooth / Paneles /
++      // Recon / Sistema, cada una con su sub-menu propio.
++      this->addNodes(menu, "WiFi", TFTGREEN, WIFI, [this]() {
++        wifiMenu.parentMenu = &mainMenu;
+         this->changeMenu(&wifiMenu, true);
+       });
+       #ifdef HAS_BT
+-        this->addNodes(menu, text_table1[19], TFTCYAN, BLUETOOTH, [this]() {
++        this->addNodes(menu, "Bluetooth", TFTCYAN, BLUETOOTH, [this]() {
++          bluetoothMenu.parentMenu = &mainMenu;
+           this->changeMenu(&bluetoothMenu, true);
+         });
+       #endif
++      #ifdef MARAUDER_NICEMCU_32S
++        this->addNodes(menu, "Paneles", TFTMAGENTA, GENERAL_APPS, [this]() {
++          panelsMenu.parentMenu = &mainMenu;
++          this->changeMenu(&panelsMenu, true);
++        });
++      #endif
++      this->addNodes(menu, "Recon", TFTORANGE, SCANNERS, [this]() {
++        reconMenu.parentMenu = &mainMenu;
++        this->changeMenu(&reconMenu, true);
++      });
+       #ifdef HAS_GPS
+         if (gps_obj.getGpsModuleStatus()) {
+           this->addNodes(menu, text1_66, TFTRED, GPS_MENU, [this]() {
+@@ -5071,7 +5158,8 @@
+           });
+         }
+       #endif
+-      this->addNodes(menu, text_table1[9], TFTBLUE, DEVICE, [this]() {
++      this->addNodes(menu, "Sistema", TFTBLUE, DEVICE, [this]() {
++        deviceMenu.parentMenu = &mainMenu;
+         this->changeMenu(&deviceMenu, true);
+       });
+       this->addNodes(menu, text_table1[30], TFTLIGHTGREY, REBOOT, []() {
+@@ -5101,6 +5189,16 @@
+       this->addNodes(menu, text09, TFTLIGHTGREY, 0, [this]() {
+         this->changeMenu(wifiMenu.parentMenu, true);
+       });
++      #ifdef MARAUDER_NICEMCU_32S
++        this->addNodes(menu, "Panel Canales 2.4", TFTCYAN, PACKET_MONITOR, [this]() {
++          FrijolPanels::canales();
++          this->changeMenu(&wifiMenu, true);
++        });
++        this->addNodes(menu, "Panel Red Defensiva", TFTGREEN, BEACON_SNIFF, [this]() {
++          FrijolPanels::redDefensiva();
++          this->changeMenu(&wifiMenu, true);
++        });
++      #endif
+       this->addNodes(menu, text_table1[31], TFTYELLOW, SNIFFERS, [this]() {
+         this->changeMenu(&wifiSnifferMenu, true);
+       });
+@@ -5474,6 +5572,12 @@
+         this->addNodes(menu, text09, TFTLIGHTGREY, 0, [this]() {
+           this->changeMenu(bluetoothMenu.parentMenu, true);
+         });
++        #ifdef MARAUDER_NICEMCU_32S
++          this->addNodes(menu, "Panel BLE Defensivo", TFTGREEN, BLUETOOTH_SNIFF, [this]() {
++            FrijolPanels::ble();
++            this->changeMenu(&bluetoothMenu, true);
++          });
++        #endif
+         this->addNodes(menu, text_table1[31], TFTYELLOW, SNIFFERS, [this]() {
+           this->changeMenu(&bluetoothSnifferMenu, true);
+         });
+@@ -5627,6 +5731,24 @@
+       this->addNodes(menu, text08, TFTBLUE, SETTINGS, [this]() {
+         this->changeMenu(&settingsMenu, true);
+       });
++      #ifdef MARAUDER_NICEMCU_32S
++        this->addNodes(menu, "Panel Sistema/SD", TFTCYAN, DEVICE_INFO, [this]() {
++          FrijolPanels::sistema();
++          this->changeMenu(&deviceMenu, true);
++        });
++        this->addNodes(menu, "Calibracion Touch", TFTMAGENTA, SETTINGS, [this]() {
++          FrijolPanels::calibracion();
++          this->changeMenu(&deviceMenu, true);
++        });
++        this->addNodes(menu, "Ayuda Navegacion", TFTWHITE, GENERAL_APPS, [this]() {
++          FrijolPanels::ayuda();
++          this->changeMenu(&deviceMenu, true);
++        });
++        this->addNodes(menu, "Acerca de Frijol", TFTORANGE, DEVICE_INFO, [this]() {
++          FrijolPanels::acerca();
++          this->changeMenu(&deviceMenu, true);
++        });
++      #endif
+       this->addNodes(menu, "Geofences", TFTGREEN, GPS_MENU, [this]() {
+         this->buildGeofenceMenu();
+       });
+@@ -5674,6 +5796,62 @@
+         break;
+     #endif
+ 
++    #ifdef MARAUDER_NICEMCU_32S
++    case MenuBuildKind::PANELS:
++      this->addNodes(menu, text09, TFTLIGHTGREY, 0, [this]() {
++        this->changeMenu(panelsMenu.parentMenu, true);
++      });
++      this->addNodes(menu, "ContaIA", TFTGREEN, GENERAL_APPS, [this]() {
++        FrijolPanels::contaia();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Reloj NTP", TFTCYAN, GENERAL_APPS, [this]() {
++        FrijolPanels::reloj();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Canales 2.4 GHz", TFTCYAN, PACKET_MONITOR, [this]() {
++        FrijolPanels::canales();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Red Defensiva", TFTGREEN, BEACON_SNIFF, [this]() {
++        FrijolPanels::redDefensiva();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "BLE Defensivo", TFTBLUE, BLUETOOTH_SNIFF, [this]() {
++        FrijolPanels::ble();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Sistema / SD", TFTWHITE, DEVICE_INFO, [this]() {
++        FrijolPanels::sistema();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Frijoloso", TFTMAGENTA, PWNAGOTCHI, [this]() {
++        FrijolPanels::frijoloso();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Sensores I2C", TFTYELLOW, SETTINGS, [this]() {
++        FrijolPanels::sensores();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Modulos CC1101/LoRa/NFC", TFTORANGE, GENERAL_APPS, [this]() {
++        FrijolPanels::modulos();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Calibracion Touch", TFTMAGENTA, SETTINGS, [this]() {
++        FrijolPanels::calibracion();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Ayuda Navegacion", TFTWHITE, GENERAL_APPS, [this]() {
++        FrijolPanels::ayuda();
++        this->changeMenu(&panelsMenu, true);
++      });
++      this->addNodes(menu, "Acerca de", TFTLIGHTGREY, DEVICE_INFO, [this]() {
++        FrijolPanels::acerca();
++        this->changeMenu(&panelsMenu, true);
++      });
++      break;
++    #endif
++
+     case MenuBuildKind::EAGER:
+       break;
+   }
+@@ -5950,15 +6128,22 @@
+       previous_menu->buildKind != MenuBuildKind::EAGER)
+     lazy_menu_release_pending = previous_menu;
+ 
+-  current_menu->selected = 0;
++  // Recordar ultima posicion en menus de categoria; las listas
++  // dinamicas (eager) siguen empezando arriba por seguridad.
++  if (current_menu->buildKind == MenuBuildKind::EAGER ||
++      !current_menu->list ||
++      current_menu->selected >= current_menu->list->size())
++    current_menu->selected = 0;
+   marquee_menu = nullptr;
+   marquee_selected = 0xFFFF;
+   marquee_rendered_offset = 0;
+   marquee_max_offset = 0;
+ 
+-  buildButtons(menu);
++  const int start_index =
++      (current_menu->selected / BUTTON_SCREEN_LIMIT) * BUTTON_SCREEN_LIMIT;
++  buildButtons(menu, start_index);
+ 
+-  displayCurrentMenu();
++  displayCurrentMenu(start_index);
+ 
+   #ifdef HAS_SD
+     if (leaving_sd_browser)
+@@ -6108,6 +6293,29 @@
+     display_obj.tft.setFreeFont(NULL);
+   }
+ 
++  // Contador de posicion y barra de desplazamiento (1.3.0)
++  if (current_menu->list && current_menu->list->size() > 0) {
++    display_obj.tft.setFreeFont(NULL);
++    display_obj.tft.setTextSize(1);
++    display_obj.tft.setTextColor(TFT_CYAN, TFT_BLACK);
++    const String counter = String(current_menu->selected + 1) + "/" +
++                           String(current_menu->list->size());
++    display_obj.tft.drawRightString(counter, SCREEN_WIDTH - 6, 34, 1);
++    if (current_menu->list->size() > BUTTON_SCREEN_LIMIT) {
++      const int track_y = KEY_Y - KEY_H / 2;
++      const int track_h = BUTTON_SCREEN_LIMIT * (KEY_H + KEY_SPACING_Y);
++      display_obj.tft.drawFastVLine(SCREEN_WIDTH - 3, track_y, track_h,
++                                    TFT_DARKGREY);
++      const int thumb_h = max(12, track_h * BUTTON_SCREEN_LIMIT /
++                                      current_menu->list->size());
++      const int thumb_y = track_y + (track_h - thumb_h) *
++                              current_menu->selected /
++                              max(1, current_menu->list->size() - 1);
++      display_obj.tft.fillRect(SCREEN_WIDTH - 5, thumb_y, 4, thumb_h,
++                               TFT_MAGENTA);
++    }
++  }
++
+   this->displayMenuButtons();
+ }
+ 

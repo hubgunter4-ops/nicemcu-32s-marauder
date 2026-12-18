@@ -1,0 +1,18 @@
+--- /home/hatch/workspace/nicemcu-marauder-build/marauder/esp32_marauder/MenuFunctions.h	2026-12-15 06:07:24.896764797 +0000
++++ marauder/esp32_marauder/MenuFunctions.h	2026-12-18 19:29:06.870570378 +0000
+@@ -126,6 +126,7 @@
+   WIFI_GENERAL,
+   BLUETOOTH_SNIFFER,
+   BLUETOOTH_ATTACK,
++  PANELS,
+ };
+ 
+ // Individual Nodes of a menu
+@@ -230,6 +231,7 @@
+     #endif
+     Menu badusbMenu;
+     Menu deviceMenu;
++    Menu panelsMenu;
+ 
+     // Device menu stuff
+     //Menu whichUpdateMenu;

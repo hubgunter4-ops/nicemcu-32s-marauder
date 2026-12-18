@@ -1,0 +1,11 @@
+--- /home/hatch/workspace/nicemcu-marauder-build/marauder/esp32_marauder/configs.h	2026-12-15 06:19:52.456133544 +0000
++++ marauder/esp32_marauder/configs.h	2026-12-18 19:29:06.867832022 +0000
+@@ -79,7 +79,7 @@
+   // five saved WiFi profiles without permanently caching their passwords.
+   #define JSON_SETTING_SIZE 6144
+ 
+-#define MARAUDER_VERSION "v1.21.1"
++#define MARAUDER_VERSION "v1.21.1 Frijol 1.3.0"
+ 
+   #define GRAPH_REFRESH   100
+ 

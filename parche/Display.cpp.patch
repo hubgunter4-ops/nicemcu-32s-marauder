@@ -1,0 +1,37 @@
+--- /home/hatch/workspace/nicemcu-marauder-build/marauder/esp32_marauder/Display.cpp	2026-12-18 01:39:11.021366865 +0000
++++ marauder/esp32_marauder/Display.cpp	2026-12-18 19:29:06.867113394 +0000
+@@ -1,6 +1,6 @@
+ #include "Display.h"
+ #include "BootSplashBitmap.h"
+-#include "CachorroSplash.h"
++#include "HorusSplash.h"
+ #include "DisplayLine.h"
+ #include "lang_var.h"
+ 
+@@ -340,7 +340,7 @@
+   #endif
+ 
+   #ifdef MARAUDER_NICEMCU_32S
+-    // Splash cachorro (foto de Manuel) con transiciones.
++    // Splash Horus neon (predeterminado 1.3.0) con transiciones.
+     {
+       const uint16_t TEAL = 0x07F3;
+       const uint16_t TEAL_D = 0x03A2;
+@@ -349,7 +349,7 @@
+       tft.fillScreen(BG);
+       // Transicion 1: revelado por lineas de barrido (arriba -> abajo)
+       for (int y = 0; y < 240; y += 4) {
+-        tft.pushImage(0, y, 240, 4, &CACHORRO_SPLASH[y * 240]);
++        tft.pushImage(0, y, 240, 4, &HORUS_SPLASH[y * 240]);
+         tft.drawFastHLine(0, y + 4, width, TEAL);
+         delay(12);
+       }
+@@ -364,7 +364,7 @@
+       tft.drawCentreString("MARAUDER", cx, 250, 1);
+       tft.setTextSize(1);
+       tft.setTextColor(MAG, BG);
+-      tft.drawCentreString("FrijolosoEdition", cx, 272, 1);
++      tft.drawCentreString("HORUS EDITION", cx, 272, 1);
+       tft.setTextColor(TFT_WHITE, BG);
+       tft.drawCentreString("NiceMCU_32S - Manuel", cx, 286, 1);
+       tft.setTextColor(TEAL, BG);

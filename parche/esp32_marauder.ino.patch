@@ -1,0 +1,32 @@
+--- /home/hatch/workspace/nicemcu-marauder-build/marauder/esp32_marauder/esp32_marauder.ino	2026-12-18 05:14:41.141557201 +0000
++++ marauder/esp32_marauder/esp32_marauder.ino	2026-12-18 19:25:35.864278806 +0000
+@@ -57,9 +57,6 @@
+ #ifdef HAS_SCREEN
+   #include "Display.h"
+   #include "MenuFunctions.h"
+-#ifdef MARAUDER_NICEMCU_32S
+-  #include "RemoteControl.h"
+-#endif
+ #endif
+ 
+ #ifdef MARAUDER_M5STACK_CORE2_AWS
+@@ -163,9 +160,6 @@
+   Display display_obj;
+   MenuFunctions menu_function_obj;
+ #endif
+-#ifdef MARAUDER_NICEMCU_32S
+-  RemoteControl remote_obj;
+-#endif
+ 
+ #if defined(HAS_SD) && !defined(HAS_C5_SD)
+   SDInterface sd_obj;
+@@ -547,9 +541,6 @@
+ 
+   // Update all of our objects
+   cli_obj.main(currentTime);
+-  #ifdef MARAUDER_NICEMCU_32S
+-    remote_obj.main(currentTime);
+-  #endif
+   wifi_scan_obj.main(currentTime);
+   recon_obj.main(currentTime);
+   #if defined(HAS_CSI_MOTION)
