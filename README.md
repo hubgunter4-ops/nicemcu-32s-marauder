@@ -1,4 +1,4 @@
-# Marauder para NiceMCU_32S DEV2.0 — Frijol Edition
+# Marauder para NiceMCU_32S DEV2.0 — FrijolosoEdition
 
 ESP32 Marauder v1.21.1 adaptado a la placa **NiceMCU_32S DEV2.0**
 (ESP32 clasico D0WD-V3, 4 MB flash, pantalla 2.8" 240x320 ST7789,
@@ -6,58 +6,80 @@ tactil capacitivo CST816D por I2C, CH340C USB-C, SD, LED RGB).
 
 > Uso previsto: **solo laboratorio y redes propias o autorizadas.**
 
-![Pantalla de arranque](pantalla-arranque.png)
+## Splash predeterminado: el cachorro FrijolosoEdition
 
-*Vista previa de la pantalla de arranque (radar neon teal/magenta,
-"FRIJOL EDITION"). En la placa la fuente es la pixelada de
-TFT_eSPI, asi que se ve parecida, no identica.*
+El splash **predeterminado** es el **cachorro neon teal sobre negro**
+con el texto **FrijolosoEdition**, revelado por barrido y barra de
+carga teal a magenta. Es el que trae el firmware vigente y el .deb
+1.2.0.
+
+Las imagenes anteriores quedan como **alternas**, no como
+predeterminadas:
+
+- **Horus neon** — alterna.
+- **Tiburon / radar neon** — alterna (la de las primeras versiones).
 
 ## Estado
 
-- Compilado el 2026-12-15 con arduino-cli, core ESP32 2.0.11,
-  placa `esp32:esp32:d32:PartitionScheme=min_spiffs` y las
-  librerias en las versiones del CI de Marauder.
-- App: 1.590.285 bytes (80% de la particion app0 de 0x1E0000).
-- **Verificacion de flash hecha sin placa:** `esptool image-info`
-  sobre la app da checksum y hash de validacion correctos, chip
-  ESP32, flash 4 MB DIO. El merged trae bootloader en 0x1000
-  (magic 0xE9), tabla de particiones en 0x8000 (magic 0x50AA:
-  nvs, otadata, app0 0x10000/0x1E0000, app1, spiffs, coredump),
-  boot_app0 en 0xE000 y app en 0x10000 (magic 0xE9).
-- **Pendiente:** prueba en placa real (pantalla, tactil, SD).
+- Placa encendida y probada en mano de Manuel (2026-12-17):
+  respaldo Factory UI de exactamente **4.194.304 bytes** hecho
+  antes de flashear, Marauder corriendo en la placa.
+- Tactil CST816D corregido: ejes espejados (`x = 239 - x`,
+  `y = 319 - y`) para que el toque caiga donde se ve.
+- Navegacion: desplazamiento con el tactil (tercio superior sube,
+  tercio inferior baja) y **boton BOOT (GPIO0) para entrar** a la
+  opcion seleccionada. RST no puede ser OK: es reset por hardware
+  (pin EN) y reinicia la placa.
+- Compilado con arduino-cli, core ESP32 2.0.11, placa
+  `esp32:esp32:d32:PartitionScheme=min_spiffs`.
 
 ## Ejecutable .deb para Ubuntu (recomendado)
 
-`nicemcu-marauder_1.0.0_all.deb` trae todo junto: ventana grafica
-fachera, firmware incluido, esptool integrado, respaldo del
-Factory UI, flasheo, restauracion y verificacion. No necesitas
-instalar esptool a mano.
+`nicemcu-marauder_1.2.0_all.deb` trae todo junto: ventana grafica,
+firmware FrijolosoEdition incluido (cachorro predeterminado,
+BOOT = entrar), esptool integrado, respaldo del Factory UI,
+flasheo, restauracion y verificacion.
+
+En este repo el .deb va en base64 (la API de GitHub solo acepta
+texto UTF-8):
 
 ```bash
-sudo apt install ./nicemcu-marauder_1.0.0_all.deb
+cd releases
+base64 -d nicemcu-marauder_1.2.0_all.deb.b64 > nicemcu-marauder_1.2.0_all.deb
+sudo apt install ./nicemcu-marauder_1.2.0_all.deb
 nicemcu-marauder
 ```
 
-Tambien aparece en el menu de aplicaciones como **NiceMCU
-Marauder**. Orden seguro en la ventana: **Detectar placa ->
-1. Respaldo Factory UI -> 2. Flashear Marauder**. El respaldo se
-verifica solo: debe pesar 4.194.304 bytes y muestra su SHA-256.
-El paquete incluye regla udev para el CH340, asi que no necesitas
-sudo para el puerto serie tras reconectar la placa.
+Orden seguro en la ventana: **Detectar placa ->
+1. Respaldo Factory UI -> 2. Flashear Marauder**. El respaldo debe
+pesar 4.194.304 bytes. Al flashear, el registro debe decir
+**1778224 bytes** (firmware vigente); si dice 1661568, es el
+firmware viejo pre-Horus.
 
-CLI equivalente:
+SHA-256 del .deb 1.2.0:
+`f6cd9d04c845d8f44e82e0c7e3a1eeac8008a24a1012d4e175daaa4ae75aded0`
+
+Versiones anteriores del .deb (1.0.0 radar, 1.1.0 cachorro sin
+BOOT) quedan en `releases/` como historico; la vigente es 1.2.0.
+
+## Firmware vigente
+
+El binario vigente va en base64 en `firmware/`:
 
 ```bash
-nicemcu-marauder ports
-nicemcu-marauder detect  --port /dev/ttyUSB0
-nicemcu-marauder backup  --port /dev/ttyUSB0 --out factory-ui-respaldo.bin
-nicemcu-marauder flash   --port /dev/ttyUSB0
-nicemcu-marauder restore --port /dev/ttyUSB0 --in factory-ui-respaldo.bin
-nicemcu-marauder verify
+cd firmware
+base64 -d marauder-nicemcu-32s-merged.bin.b64 > marauder-nicemcu-32s-merged.bin
+sha256sum marauder-nicemcu-32s-merged.bin
 ```
 
-SHA-256 del .deb 1.0.0:
-`1edabc0a17c30472447fd972facdbd79417ac0af7c1a6fcad0a596f04e6a8201`
+| Archivo | Bytes | SHA-256 |
+|---------|-------|---------|
+| firmware/marauder-nicemcu-32s-merged.bin (decodificado) | 1.778.224 | 550f41512b8be8cee107721a3a0846b117f8209b6469c9845e2ad2ea6fb0a9c3 |
+
+Ojo: el `firmware/marauder-nicemcu-32s-merged.bin` directo que
+sigue en el repo es el viejo pre-Horus (1.661.568 bytes); el bueno
+y vigente es el `.b64`. Reemplazar el .bin directo requiere subida
+por la web de GitHub.
 
 ## Tutorial de instalacion manual
 
@@ -65,74 +87,56 @@ SHA-256 del .deb 1.0.0:
 
 1. La placa NiceMCU_32S DEV2.0 y un cable USB-C **de datos**.
 2. Una computadora con Python 3.
-3. El archivo `firmware/marauder-nicemcu-32s-merged.bin` de este repo.
+3. El firmware decodificado de arriba.
 
 ### Paso 1. Instala esptool
 
-```bash
-pip install esptool
-```
-
-En Linux, si pip se queja del entorno, usa `pipx install esptool`
-o un venv. En Windows, en PowerShell o CMD igual: `pip install esptool`.
+En Ubuntu 24.04 `pip install esptool` truena por PEP 668; usa el
+.deb de arriba (recomendado), `pipx install esptool` o un venv.
 
 ### Paso 2. Conecta la placa y encuentra el puerto
 
-- Windows: Administrador de dispositivos, busca un puerto **COMx**
-  (CH340). Si no aparece, instala el driver CH340 y cambia el
-  cable: muchos cables USB-C son solo de carga.
-- Linux: `ls /dev/ttyUSB*` suele dar `/dev/ttyUSB0`. Si da
-  permiso denegado: `sudo usermod -aG dialout $USER` y re-login.
+- Windows: Administrador de dispositivos, puerto **COMx** (CH340).
+- Linux: `ls /dev/ttyUSB*` suele dar `/dev/ttyUSB0`. Si da permiso
+  denegado: `sudo usermod -aG dialout $USER` y re-login.
+
+El ESP32 clasico no tiene USB nativo: el USB-C va a un puente
+CH340C (`1a86:7523`) y eso es lo unico que ve la computadora.
 
 ### Paso 3. Respaldo del Factory UI (obligatorio)
 
-Antes de tocar nada, guarda el firmware de fabrica completo:
-
 ```bash
-esptool --chip esp32 --port COMx read-flash 0x0 0x400000 factory-ui-respaldo.bin
+esptool --chip esp32 --port /dev/ttyUSB0 read-flash 0x0 0x400000 factory-ui-respaldo.bin
 ```
 
-En Linux cambia `COMx` por `/dev/ttyUSB0`. El archivo debe pesar
-exactamente **4.194.304 bytes**. Guardalo en dos lugares: con ese
-respaldo la placa vuelve a fabrica cuando quieras.
+El archivo debe pesar exactamente **4.194.304 bytes**. Guardalo en
+dos lugares: con ese respaldo la placa vuelve a fabrica cuando
+quieras. La microSD no sirve para flashear, solo para datos.
 
 ### Paso 4. Flashea Marauder
 
 ```bash
-esptool --chip esp32 --port COMx write-flash 0x0 firmware/marauder-nicemcu-32s-merged.bin
+esptool --chip esp32 --port /dev/ttyUSB0 write-flash 0x0 marauder-nicemcu-32s-merged.bin
 ```
 
-Si se queda en "Connecting..." con puntos: manten presionado el
-boton **BOOT** de la placa, pulsa **RST** (o reconecta el USB),
-suelta BOOT cuando empiece a escribir. Al terminar, pulsa RST.
-
-Alternativa por partes (offsets verificados):
-
-```bash
-esptool --chip esp32 --port COMx write-flash \
-  0x1000  firmware/marauder-nicemcu-32s-bootloader.bin \
-  0x8000  firmware/marauder-nicemcu-32s-partitions.bin \
-  0xe000  firmware/boot_app0.bin \
-  0x10000 firmware/marauder-nicemcu-32s-app.bin
-```
+Si se queda en "Connecting...": manten presionado **BOOT**, pulsa
+**RST**, suelta BOOT cuando empiece a escribir. Al terminar, pulsa
+RST. La pantalla se apaga durante la lectura/escritura de flash:
+es normal, el firmware no esta corriendo en modo descarga.
 
 ### Paso 5. Primera prueba (solo tu red)
 
-1. Debe verse la pantalla de arranque de arriba y luego el menu.
-2. Toca las cuatro esquinas: el toque debe caer donde tocas.
-   Si sale espejado o girado, anotalo: se corrige en el driver.
+1. Debe verse el splash del cachorro **FrijolosoEdition** con su
+   animacion de carga y luego el menu.
+2. Desplazate con el tactil y entra a una opcion con **BOOT**.
 3. Entra al escaneo WiFi y confirma que aparece **tu** red.
 4. Monitor serie a **115200**: debe salir
-   `[Touch] CST816D NiceMCU init (SDA33 SCL32 INT36)` y responder
-   el CLI de Marauder aunque el tactil falle.
-5. Si tienes microSD (FAT32), metela y revisa si la detecta.
-   La SD va con pinout hipotetico tipo CYD (VSPI 18/19/23, CS 5),
-   todavia sin confirmar en esta placa.
+   `[Touch] CST816D NiceMCU init (SDA33 SCL32 INT36)`.
 
 ### Volver al Factory UI
 
 ```bash
-esptool --chip esp32 --port COMx write-flash 0x0 factory-ui-respaldo.bin
+esptool --chip esp32 --port /dev/ttyUSB0 write-flash 0x0 factory-ui-respaldo.bin
 ```
 
 ### Problemas comunes
@@ -141,9 +145,9 @@ esptool --chip esp32 --port COMx write-flash 0x0 factory-ui-respaldo.bin
 |---------|----------------|
 | No aparece puerto COM | Cable solo de carga o falta driver CH340 |
 | "Connecting..." infinito | Entra en modo descarga con BOOT + RST |
-| Pantalla negra, serie responde | Backlight/pantalla: revisa que sea esta placa exacta |
-| Colores raros | Inversion RGB; reporta foto |
-| Tactil espejado | Mapeo por corregir en el driver CST816D |
+| Splash radar viejo | Flasheaste el firmware viejo (1661568 bytes); usa el .deb 1.2.0 |
+| Tocar no entra | Entrar es con BOOT; el tactil solo desplaza |
+| Pantalla apagada al flashear | Normal en modo descarga |
 | SD no detectada | Pinout SD aun sin confirmar en esta placa |
 
 ## Pinout usado (fuente: fabricante)
@@ -160,18 +164,9 @@ pantalla muerta (ahi DC=2 y BL=27).
 | Tactil CST816D SDA / SCL / INT | 33 / 32 / 36 (I2C 0x15) |
 | LED RGB | 4 / 16 / 17 |
 | Key / VBAT | 35 / 34 |
+| BOOT (entrar / OK) | 0 |
 | SD (hipotesis, sin confirmar) | VSPI 18/19/23, CS 5 |
 | GPS (conector I2C) | TX 21, RX 22 |
-
-## Binarios
-
-| Archivo | Bytes | SHA-256 |
-|---------|-------|---------|
-| firmware/marauder-nicemcu-32s-merged.bin | 1.661.568 | 42df2f4f7a0c10486b0c291fa72d6a180699977f34d79948c6df1d6221b57db4 |
-| firmware/marauder-nicemcu-32s-app.bin | 1.596.032 | 0626690f5e5256116ad87c91ddd016c43e3d068cbbee911c4323e00eb656865d |
-| firmware/marauder-nicemcu-32s-bootloader.bin | 17.568 | 0fdc7cfec9ebdeabc63484b2569488f60b2100f34b01db323b03372132b0f5f1 |
-| firmware/marauder-nicemcu-32s-partitions.bin | 3.072 | 0a8b5720e7b77ff11f1462458c3a509dee79224e5279898f26d6a2e3ae0517b7 |
-| firmware/boot_app0.bin | 8.192 | f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0 |
 
 ## Como se compilo (para reproducir)
 
@@ -200,5 +195,5 @@ Detalle en `parche/PARCHE-nicemcu.md`.
 
 Firmware base: [ESP32 Marauder](https://github.com/justcallmekoko/ESP32Marauder)
 de justcallmekoko, con su licencia. Pinout del repo del fabricante
-NiceMCU-01. Adaptacion NiceMCU_32S y splash Frijol Edition para
+NiceMCU-01. Adaptacion NiceMCU_32S y splash FrijolosoEdition para
 la placa de Manuel.
