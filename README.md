@@ -6,6 +6,12 @@ tactil capacitivo CST816D por I2C, CH340C USB-C, SD, LED RGB).
 
 > Uso previsto: **solo laboratorio y redes propias o autorizadas.**
 
+## Release vigente: 1.2.0
+
+**`releases/nicemcu-marauder_1.2.0_all.deb.b64`** — splash cachorro
+FrijolosoEdition predeterminado, touch espejado y BOOT = entrar.
+Decodificar e instalar como se indica abajo.
+
 ## Splash predeterminado: el cachorro FrijolosoEdition
 
 El splash **predeterminado** es el **cachorro neon teal sobre negro**
@@ -59,8 +65,9 @@ firmware viejo pre-Horus.
 SHA-256 del .deb 1.2.0:
 `f6cd9d04c845d8f44e82e0c7e3a1eeac8008a24a1012d4e175daaa4ae75aded0`
 
-Versiones anteriores del .deb (1.0.0 radar, 1.1.0 cachorro sin
-BOOT) quedan en `releases/` como historico; la vigente es 1.2.0.
+La **release vigente es la 1.2.0** en `releases/`. El .deb 1.0.0
+(radar) fue borrado del repo; la 1.1.0 queda en `releases/` como
+historico.
 
 ## Firmware vigente
 
