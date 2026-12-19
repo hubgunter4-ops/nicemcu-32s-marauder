@@ -66,12 +66,22 @@ void _post_setup_gpio() {
 void _setBrightness(uint8_t brightval) { hal_bright_set(TFT_BL, brightval); }
 
 void InputHandler(void) {
+    // Un toque = una pulsacion: sin esto, mantener el dedo
+    // reinyectaba el toque cada 200ms (letras repetidas en el
+    // teclado, opciones que se ejecutaban varias veces).
+    // Se rearma solo cuando el dedo se levanta.
     static long d_tmp = 0;
-    if (millis() - d_tmp > 200 || LongPress) {
+    static bool touchDown = false;
+    if (millis() - d_tmp > 60) {
+        d_tmp = millis();
         BruceTouchPoint t;
         if (hal_touch_read(touchCfg(), t)) {
-            d_tmp = millis();
-            hal_touch_apply(t);
+            if (!touchDown) {
+                touchDown = true;
+                hal_touch_apply(t);
+            }
+        } else {
+            touchDown = false;
         }
     }
     checkPowerSaveTime();

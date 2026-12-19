@@ -1,11 +1,11 @@
 #!/bin/bash
-# Construye nicemcu-frijol_2.0.0_all.deb (unificado por funciones).
+# Construye nicemcu-frijol_2.0.1_all.deb (unificado por funciones).
 # Requiere bruce-nicemcu-32s-merged.bin junto a este script.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(mktemp -d)"
 trap 'rm -rf "$ROOT"' EXIT
-PKG="$ROOT/nicemcu-frijol_2.0.0_all"
+PKG="$ROOT/nicemcu-frijol_2.0.1_all"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/lib/nicemcu-frijol" \
   "$PKG/usr/share/nicemcu-frijol/firmware" \
   "$PKG/usr/share/applications" "$PKG/usr/share/doc/nicemcu-frijol" \
@@ -42,8 +42,8 @@ meta = {
             "El .deb nicemcu-panel-contaia 1.0.0.",
             "Panel ContaIA (setup AP ContaIA-Panel-Setup la 1a vez)"),
   "bruce": ("Bruce", "1.17 NiceMCU", "bruce-1.17-nicemcu-merged.bin",
-            "Bruce 1.17 compilado para NiceMCU_32S (ST7789 DC12/BL25, "
-            "CST816D INT36, BOOT=OK). Sin probar aun en placa; SD_CS=5 hipotesis.",
+            "Bruce 1.17 NiceMCU 2.0.1: anti-reinicio SD 256GB exFAT "
+            "(listado tope 400, View File tope 48KB), touch un toque=una pulsacion.",
             "Bruce 1.17 (menu Bruce)"),
 }
 out = {"board": "NiceMCU_32S DEV2.0 (ESP32 clasico, 4MB)", "functions": {}}
@@ -61,7 +61,7 @@ PY
 
 cat > "$PKG/DEBIAN/control" <<'EOF'
 Package: nicemcu-frijol
-Version: 2.0.0
+Version: 2.0.1
 Section: electronics
 Priority: optional
 Architecture: all
@@ -94,6 +94,6 @@ EOF
 
 cp "$HERE/README-NICEMCU-FRIJOL.md" "$PKG/usr/share/doc/nicemcu-frijol/README.md"
 chmod 0755 "$PKG/DEBIAN"
-dpkg-deb --build --root-owner-group "$PKG" "$HERE/nicemcu-frijol_2.0.0_all.deb"
-ls -l "$HERE/nicemcu-frijol_2.0.0_all.deb"
-sha256sum "$HERE/nicemcu-frijol_2.0.0_all.deb"
+dpkg-deb --build --root-owner-group "$PKG" "$HERE/nicemcu-frijol_2.0.1_all.deb"
+ls -l "$HERE/nicemcu-frijol_2.0.1_all.deb"
+sha256sum "$HERE/nicemcu-frijol_2.0.1_all.deb"

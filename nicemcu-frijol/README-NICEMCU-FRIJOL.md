@@ -1,4 +1,4 @@
-# NiceMCU Frijol 2.0.0 — funciones en un solo .deb
+# NiceMCU Frijol 2.0.1 — funciones en un solo .deb
 
 Integra los `.deb` concluidos de la NiceMCU_32S DEV2.0 (ESP32 clásico,
 ST7789 240×320, CST816D) con selección por función desde Tkinter, junto
@@ -17,7 +17,7 @@ Conflicts/Replaces: al instalar este, apt retira los viejos).
 ## Instalar y usar (HP 205)
 
 ```bash
-sudo apt install ./nicemcu-frijol_2.0.0_all.deb
+sudo apt install ./nicemcu-frijol_2.0.1_all.deb
 nicemcu-frijol            # ventana Tkinter: elige función y FLASHEAR FUNCION
 nicemcu-frijol list
 nicemcu-frijol verify
@@ -46,10 +46,13 @@ tal cual. Se creó la variante `boards/nicemcu-32s` en Bruce 1.17
   VSPI 18/19/23 reconfigurable en el menú de Bruce; sin módulo
   conectado esas funciones no hacen nada.
 
-**Estado honesto:** Bruce compila para la placa y el paquete se
-verificó por dentro (hashes del manifest), pero **aún no se prueba en
-la placa real**: pantalla, orientación/touch y SD se confirman al
-primer flasheo. Si el touch sale espejado o la SD no monta, foto/log
-y se ajusta la tabla de rotación o el CS.
+**Estado honesto:** Bruce ya corrió en placa (pantalla, teclado y SD
+256GB listando). La 2.0.1 corrige los reinicios al ejecutar opciones
+con esa SD: el listado se topa a 400 entradas, View File solo carga
+48KB/600 líneas (antes cargaba el archivo entero a RAM) y el touch es
+un toque = una pulsación (antes mantener el dedo repetía letras y
+opciones). SD 256GB: va en exFAT (las libs de Bruce traen soporte
+exFAT); FAT32 en 256GB exigiría formateo especial y no hace falta.
+Probado en placa por Manuel el 2026-12-19: pasa.
 
 Uso previsto: solo laboratorio y redes propias o autorizadas.
