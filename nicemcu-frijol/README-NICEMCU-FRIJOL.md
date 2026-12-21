@@ -1,4 +1,4 @@
-# NiceMCU Frijol 2.0.1 — funciones en un solo .deb
+# NiceMCU Frijol 2.1.0 — funciones en un solo .deb
 
 Integra los `.deb` concluidos de la NiceMCU_32S DEV2.0 (ESP32 clásico,
 ST7789 240×320, CST816D) con selección por función desde Tkinter, junto
@@ -14,10 +14,14 @@ Conflicts/Replaces: al instalar este, apt retira los viejos).
 | `panel` | Panel ContaIA 1.0.0 | Semáforo contaia.site / academy / api, reloj, WiFi; setup AP `ContaIA-Panel-Setup` la primera vez |
 | `bruce` | Bruce 1.17 NiceMCU | Bruce compilado para esta placa (ver compatibilidad abajo) |
 
+El paquete vigente es `nicemcu-frijol_2.1.0_all.deb`
+(4,678,556 bytes, SHA-256 `be4bea6ae35b9181131e20baafe58eaea519cb52ffdb037d4bb1a4673b7b84b6`).
+
 ## Instalar y usar (HP 205)
 
 ```bash
-sudo apt install ./nicemcu-frijol_2.0.1_all.deb
+sha256sum -c nicemcu-frijol_2.1.0_all.deb.sha256
+sudo apt install ./nicemcu-frijol_2.1.0_all.deb
 nicemcu-frijol            # ventana Tkinter: elige función y FLASHEAR FUNCION
 nicemcu-frijol list
 nicemcu-frijol verify
@@ -28,6 +32,54 @@ Flujo seguro: **Detectar placa → Respaldo 4 MB** (debe pesar
 4,194,304 bytes) → elegir función → **FLASHEAR FUNCION**. El log debe
 decir `Wrote <tamaño> bytes` con el tamaño de la función elegida.
 Para volver: flashea otra función o **Restaurar respaldo**.
+
+## Monitor del MCU desde Ubuntu (nuevo en 2.1.0)
+
+Botón **Monitor MCU** en la ventana principal, o por CLI:
+
+```bash
+nicemcu-frijol monitor --port /dev/ttyUSB0
+nicemcu-frijol monitor --port /dev/ttyUSB0 --baud 115200 \
+  --log monitor.log --send help --reset
+```
+
+Salida serial en vivo, envío de comandos (Enter), Ctrl-C para salir
+limpio, `--log` guarda la salida, `--send` envía comandos al conectar
+y `--reset` reinicia la placa por DTR/RTS. En la ventana: conectar/
+desconectar, terminal, enviar, Ctrl-C, reiniciar placa, limpiar,
+guardar registro y comandos rápidos de Marauder (`help`, `scanap`,
+`list -a`, `stopscan`). Sin dependencias nuevas: solo la biblioteca
+estándar de Python (termios). Solo laboratorio y redes propias o
+autorizadas.
+
+## Calibrar pantalla con cualquier firmware (nuevo en 2.1.0)
+
+Botón **Calibrar pantalla**, o por CLI:
+
+```bash
+nicemcu-frijol calibrate            # asistente interactivo
+nicemcu-frijol calibrate --firmware bruce --rotation 3 \
+  --touch-tl superior-derecha --touch-tr inferior-derecha \
+  --no-inverted --no-swap-rb --edge-loss
+nicemcu-frijol calibrate --show
+nicemcu-frijol calibrate --export calibracion.txt
+```
+
+El CST816D es capacitivo absoluto: no hay calibración resistiva; lo
+que se corrige es el mapeo táctil (intercambio X/Y y espejos), la
+inversión de color y el orden RGB. El asistente pide tocar las
+esquinas superior izquierda y derecha y decir en qué esquina
+respondió el firmware instalado (marauder, panel, bruce u otro),
+deduce el mapeo actual, calcula la corrección inversa y guarda el
+perfil en `~/.config/nicemcu-frijol/pantalla.json`. La exportación
+trae la tabla SwapXY/MirrorX/MirrorY de Bruce para las 4 rotaciones,
+la fórmula de mapeo de Marauder (apaisado 320×240) y los defines
+`TFT_RGB_ORDER`/`TFT_INVERSION` para Panel/User_Setup.
+
+**Limitación honesta:** los firmwares precompilados no leen el perfil
+al arrancar; los valores exportados se aplican al recompilar cada
+firmware. El monitor y el calibrador funcionan aunque no haya
+manifest de firmwares presente.
 
 ## Compatibilidad Bruce ↔ NiceMCU_32S (verificado en código)
 
