@@ -1,11 +1,12 @@
 #!/bin/bash
-# Construye nicemcu-frijol_2.0.1_all.deb (unificado por funciones).
+# Construye nicemcu-frijol_2.1.0_all.deb (unificado por funciones,
+# con monitor del MCU y calibrador de pantalla).
 # Requiere bruce-nicemcu-32s-merged.bin junto a este script.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(mktemp -d)"
 trap 'rm -rf "$ROOT"' EXIT
-PKG="$ROOT/nicemcu-frijol_2.0.1_all"
+PKG="$ROOT/nicemcu-frijol_2.1.0_all"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/lib/nicemcu-frijol" \
   "$PKG/usr/share/nicemcu-frijol/firmware" \
   "$PKG/usr/share/applications" "$PKG/usr/share/doc/nicemcu-frijol" \
@@ -61,7 +62,7 @@ PY
 
 cat > "$PKG/DEBIAN/control" <<'EOF'
 Package: nicemcu-frijol
-Version: 2.0.1
+Version: 2.1.0
 Section: electronics
 Priority: optional
 Architecture: all
@@ -73,9 +74,10 @@ Description: Funciones NiceMCU_32S en un solo paquete (Marauder/Panel/Bruce)
  Selector Tkinter por funcion para la NiceMCU_32S DEV2.0 (ESP32
  clasico, ST7789, CST816D): Marauder Frijol 1.3.0, Panel ContaIA
  1.0.0 y Bruce 1.17 adaptado a la placa, con respaldo/restauracion
- de 4 MB y esptool incluido. Reemplaza los .deb sueltos
- nicemcu-marauder y nicemcu-panel-contaia. Uso previsto: solo
- laboratorio y redes propias o autorizadas.
+ de 4 MB y esptool incluido. La 2.1.0 anade monitor del MCU desde
+ Ubuntu y calibrador de pantalla valido con cualquier firmware.
+ Reemplaza los .deb sueltos nicemcu-marauder y nicemcu-panel-contaia.
+ Uso previsto: solo laboratorio y redes propias o autorizadas.
 EOF
 
 cat > "$PKG/usr/share/applications/nicemcu-frijol.desktop" <<'EOF'
@@ -94,6 +96,6 @@ EOF
 
 cp "$HERE/README-NICEMCU-FRIJOL.md" "$PKG/usr/share/doc/nicemcu-frijol/README.md"
 chmod 0755 "$PKG/DEBIAN"
-dpkg-deb --build --root-owner-group "$PKG" "$HERE/nicemcu-frijol_2.0.1_all.deb"
-ls -l "$HERE/nicemcu-frijol_2.0.1_all.deb"
-sha256sum "$HERE/nicemcu-frijol_2.0.1_all.deb"
+dpkg-deb --build --root-owner-group "$PKG" "$HERE/nicemcu-frijol_2.1.0_all.deb"
+ls -l "$HERE/nicemcu-frijol_2.1.0_all.deb"
+sha256sum "$HERE/nicemcu-frijol_2.1.0_all.deb"

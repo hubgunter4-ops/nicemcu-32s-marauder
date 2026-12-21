@@ -1,4 +1,4 @@
-# NiceMCU_32S — Frijol 2.0.1 (Marauder / Panel ContaIA / Bruce)
+# NiceMCU_32S — Frijol 2.1.0 (Marauder / Panel ContaIA / Bruce)
 
 Paquete unificado por funciones para la placa **NiceMCU_32S DEV2.0**
 (ESP32 clásico D0WD-V3, 4 MB flash, pantalla 2.8" 240×320 ST7789,
@@ -8,12 +8,12 @@ táctil CST816D por I2C, CH340C USB-C, SD, LED RGB, BOOT=entrar).
 
 ## Descarga e instalación (Ubuntu / HP 205)
 
-El paquete vigente es **`nicemcu-frijol_2.0.1_all.deb`**
-(4,669,534 bytes, SHA-256
-`310e84ad9836dde2789bf6f208079897b67c521c25becc9881c47d65a8395ee4`).
+El paquete vigente es **`nicemcu-frijol_2.1.0_all.deb`**
+(4,678,556 bytes, SHA-256
+`be4bea6ae35b9181131e20baafe58eaea519cb52ffdb037d4bb1a4673b7b84b6`).
 ```bash
-sha256sum -c nicemcu-frijol_2.0.1_all.deb.sha256
-sudo apt install ./nicemcu-frijol_2.0.1_all.deb
+sha256sum -c nicemcu-frijol_2.1.0_all.deb.sha256
+sudo apt install ./nicemcu-frijol_2.1.0_all.deb
 nicemcu-frijol
 ```
 
@@ -41,6 +41,33 @@ nicemcu-frijol verify
 nicemcu-frijol flash --port /dev/ttyUSB0 --function bruce
 ```
 
+## Monitor del MCU desde Ubuntu (nuevo en 2.1.0)
+
+Botón **Monitor MCU** en la ventana principal, o por CLI
+`nicemcu-frijol monitor --port /dev/ttyUSB0 [--baud 115200]
+[--log archivo] [--send CMD ...] [--reset]`: salida serial en vivo,
+envío de comandos, Ctrl-C limpio, registro a archivo, reinicio de la
+placa por DTR/RTS y comandos rápidos de Marauder (`help`, `scanap`,
+`list -a`, `stopscan`). Solo biblioteca estándar de Python.
+
+## Calibrar pantalla con cualquier firmware (nuevo en 2.1.0)
+
+Botón **Calibrar pantalla**, o `nicemcu-frijol calibrate`
+(interactivo o con opciones `--firmware`, `--touch-tl`, `--touch-tr`,
+`--inverted/--no-inverted`, `--swap-rb/--no-swap-rb`,
+`--edge-loss/--no-edge-loss`; `--show` y `--export` para el perfil
+guardado en `~/.config/nicemcu-frijol/pantalla.json`). Tocas las
+esquinas superior izquierda y derecha, dices dónde respondió el
+firmware instalado (marauder/panel/bruce/otro) y calcula la
+corrección de mapeo del CST816D, inversión y orden RGB, con
+exportación para Bruce, Marauder y Panel/User_Setup.
+
+**Limitación honesta:** los firmwares precompilados no leen el perfil
+al arrancar; los valores exportados se aplican al recompilar cada
+firmware. Los tres firmwares y el esptool vendorizado de la 2.1.0 son
+exactamente los de la 2.0.1; solo cambian la app, el control del
+paquete y la documentación.
+
 ## Bruce en esta placa
 
 Bruce no trae la NiceMCU_32S de fábrica y el binario CYD no sirve
@@ -59,6 +86,8 @@ pulsación). Los parches Bruce de la 2.0.1 están en
 
 - `nicemcu-frijol/` — app Tkinter/CLI (`nicemcu-frijol.py`),
   `build-deb.sh`, README del paquete y variante Bruce de la placa.
+- `tests/` — pruebas del monitor (pty) y del calibrador
+  (`python3 -m unittest discover -s tests`).
 - `parche/` — parche Marauder para la NiceMCU_32S (recompilar).
 
 Detalle completo: `nicemcu-frijol/README-NICEMCU-FRIJOL.md`.
