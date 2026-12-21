@@ -193,6 +193,53 @@ sustituyeron por `sniffbeacon`/`scanall`):
 5. Guarda el registro del monitor con fecha: evidencia de qué
    había en el aire y cuándo.
 
+## Leer Scan AP/STA y rastrear una MAC
+
+En **Scan AP/STA** la pantalla mezcla dos listas por color:
+
+- **Verde = puntos de acceso (AP):** `#número RSSI canal SSID`
+  (ej. `#18 -94 11 casa`: AP 18, señal -94 dBm, canal 11).
+  Escala RSSI: -30 excelente, -50 bueno, -70 débil, -90 o
+  menos apenas se oye (lejos o con paredes).
+- **Amarillo = estaciones/clientes:** `MAC -> SSID`, un cliente
+  hablando con ese AP. Las MAC `01:00:5e:` y `33:33:` son
+  multicast IPv4/IPv6 (descubrimiento), no un aparato.
+- Arriba, `CH:` es el canal que escucha en ese momento; va
+  saltando de canal mientras escanea. Toca la pantalla para
+  salir.
+
+Rastrear una MAC no es seguirla por GPS: es seguir su **señal
+(RSSI)** y su **presencia**. Solo con equipos propios o redes
+autorizadas:
+
+1. **Identifica la MAC.** Amarillo = cliente; la MAC de un AP
+   se llama BSSID y es estable. Los primeros 3 bytes son el
+   fabricante (OUI); si el segundo dígito es 2, 6, A o E, es
+   MAC aleatoria/privada: los teléfonos la rotan, así que
+   sirve para presencia temporal, no para seguir a una persona.
+2. **Fija el canal de su red.** Busca el SSID asociado en la
+   lista verde y su canal; desde el monitor de Ubuntu:
+   `channel -s 11`, luego `scanall` y `list -c` para ver el
+   cliente y su RSSI. Sin fijar canal, la placa solo lo oye
+   a ratos mientras salta de canal.
+3. **Proximidad (frío/caliente).** Camina despacio mirando el
+   RSSI de esa MAC: -90 lejos, -70 misma zona con paredes,
+   -50 misma habitación, -30 encima del aparato. Cada +6 dB
+   es, a ojo, la mitad de distancia. Tu cuerpo apantalla:
+   gira sobre ti mismo y hacia donde sube el RSSI está el
+   equipo. Tres mediciones desde puntos distintos acotan la
+   zona (triangulación casera); una Yagi lo hace direccional.
+4. **Presencia en el tiempo.** Deja el monitor grabando
+   (`--log sesion.txt`) y repite en distintos momentos:
+   cuándo aparece la MAC, a qué SSID se asocia y con qué
+   RSSI. Así se detecta, por ejemplo, un cliente desconocido
+   que aparece cada noche en tu red. El Panel Red Defensiva
+   hace lo equivalente con APs y su línea base.
+5. **BLE igual:** `blescan` lista MAC y RSSI; caminas y sigues
+   el RSSI. Muchos BLE rotan su dirección, así que un
+   rastreador tipo AirTag se detecta mejor por su anuncio
+   FindMy que por su MAC.
+
 ## Pantalla y táctil
 
 En la placa: **Paneles → Calibracion Touch** mide el desvío en
