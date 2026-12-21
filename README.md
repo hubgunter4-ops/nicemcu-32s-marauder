@@ -89,5 +89,8 @@ pulsación). Los parches Bruce de la 2.0.1 están en
 - `tests/` — pruebas del monitor (pty) y del calibrador
   (`python3 -m unittest discover -s tests`).
 - `parche/` — parche Marauder para la NiceMCU_32S (recompilar).
+- [`GUIA-MARAUDER.md`](GUIA-MARAUDER.md) — guía rápida de
+  Marauder en esta placa: opciones WiFi/BLE, paneles, comandos
+  del monitor desde Ubuntu y flujo defensivo.
 
 Detalle completo: `nicemcu-frijol/README-NICEMCU-FRIJOL.md`.
