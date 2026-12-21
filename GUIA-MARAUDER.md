@@ -1,60 +1,146 @@
 # Guía rápida — Marauder en la NiceMCU_32S
 
 Marauder Frijol 1.3.0 en la NiceMCU_32S DEV2.0 (ESP32 clásico,
-ST7789 240×320, táctil CST816D, BOOT = entrar). Menú por
-categorías: **WiFi / Bluetooth / Paneles / Recon / Sistema**.
+ST7789 240×320, táctil CST816D, BOOT = entrar). Esta guía lista
+**cada opción de los menús, su función y su uso**.
 
 > Uso previsto: **solo laboratorio y redes propias o autorizadas.**
+> Las opciones marcadas «upstream» vienen del Marauder original;
+> su nombre exacto puede variar según la versión base. Las
+> opciones Frijol son propias de esta placa y están verificadas
+> en `parche/MenuFunctions.cpp.patch` y `parche/Panels.cpp`.
 
 ## Límites de la placa
 
 - Wi-Fi solo **2.4 GHz** (el ESP32 clásico no tiene 5 GHz).
-- Bluetooth solo **BLE**: escucha anuncios, no hace Bluetooth
+- Bluetooth solo **BLE**: escucha anuncios; no hace Bluetooth
   clásico (audio/SPP) ni se conecta a dispositivos BLE.
 - Una sola radio: Wi-Fi y BLE se turnan, no escuchan a la vez.
-- Sin GPS ni batería: el wardriving geolocalizado no aplica
-  tal cual.
+- Sin GPS ni batería: wardriving geolocalizado y geofences no
+  aplican tal cual.
 - No es un analizador de espectro RF: no hay FFT ni cascada.
   Lo más parecido es el conteo de paquetes por canal.
 
+## Menú principal «Marauder Frijol»
+
+| Opción | Función | Uso |
+|---|---|---|
+| WiFi | Abre el menú Wi-Fi 2.4 GHz | Escanear, escuchar y auditar redes propias |
+| Bluetooth | Abre el menú BLE | Ver dispositivos y rastreadores cercanos |
+| Paneles | Paneles propios de Frijol | ContaIA, reloj, canales, red defensiva, BLE, sistema, sensores |
+| Recon | Agrupa reconocimiento (scanners/sniffers) | Ir directo a observar el aire sin pasar por cada categoría |
+| Sistema | Ajustes e información del dispositivo | Brillo, SD, calibración touch, ayuda, acerca de |
+| Reboot (upstream) | Reinicia la placa | Salir de un estado raro sin desconectar el USB |
+
 ## WiFi
 
-| Opción | Qué hace | Para qué sirve |
+| Opción | Función | Uso |
 |---|---|---|
-| Scanners (AP) | Busca puntos de acceso: SSID, BSSID, canal, RSSI, cifrado | Inventario de tu red; elegir el canal menos saturado; detectar un AP gemelo (tu SSID con otro BSSID) |
-| Scanners (estaciones) | Busca clientes asociados a cada AP | Ver quién está conectado a tu red; clientes desconocidos |
-| Sniffer beacon / probe | Escucha pasiva de tramas de anuncio y de búsqueda de redes | Saber qué redes anuncian los equipos cercanos y qué SSID buscan |
-| Sniffer deauth | Detecta tramas de desautenticación | Avisar si alguien expulsa clientes de tu red (paso típico antes de capturar handshakes o montar un gemelo malvado) |
-| Sniffer crudo / captura | Captura paquetes a la SD en `.pcap` | Analizar después en Wireshark |
-| Packet count por canal | Cuenta paquetes por canal (1, 6, 11…) | Ver qué canal está cargado antes de mover tu AP |
-| Join WiFi (General) | Conecta a una red guardada | Requisito de los paneles ContaIA y Reloj NTP |
-| Ataques (upstream) | Deauth, spam de beacons/probes, portal cautivo, etc. | Solo en laboratorio, contra tu propio equipo y tu propia red |
+| Panel Canales 2.4 (Frijol) | Cuenta redes por canal y recomienda canal | Elegir el canal menos saturado para tu AP |
+| Panel Red Defensiva (Frijol) | Compara APs vistos contra una línea base guardada en NVS; cuenta redes abiertas, AP nuevos y SSID gemelos | Detectar AP nuevos o un gemelo de tu SSID en tu entorno |
+| Sniffers | Submenú de escucha pasiva | Ver tabla siguiente |
+| Scanners | Submenú de búsqueda activa/pasiva de APs y clientes | Inventario de redes y estaciones |
+| Attacks (upstream) | Submenú de ataques Wi-Fi | Solo laboratorio con tu propio equipo y red |
+| General (upstream) | Join WiFi, selección de AP/estaciones, canal, listas | Preparar objetivos de auditoría y conectar a tu red |
+
+### WiFi → Sniffers (escucha pasiva, no transmite)
+
+| Opción | Función | Uso |
+|---|---|---|
+| Packet Monitor | Gráfica de paquetes por canal en vivo | Ver qué canal está cargado; «espectro» básico de actividad |
+| Beacon Sniff | Escucha anuncios (beacon) de APs | Inventario pasivo de redes sin escanear activamente |
+| Probe Sniff | Escucha probe requests de clientes | Saber qué SSID buscan los equipos cercanos (fuga de nombres de redes conocidas) |
+| Deauth Sniff | Detecta tramas de desautenticación | Avisar si alguien expulsa clientes de tu red, paso típico antes de capturar handshakes o montar un gemelo malvado |
+| PMKID / EAPOL Sniff | Captura tramas PMKID/EAPOL de handshakes WPA | Auditar la robustez de tu propia clave; la captura se analiza fuera de la placa |
+| Raw Sniff / captura | Captura paquetes crudos a la SD en `.pcap` | Analizar después en Wireshark con calma |
+| Station/AP Sniff (upstream) | Escucha estaciones y su AP asociado | Relacionar clientes con redes sin conectarse |
+
+### WiFi → Scanners
+
+| Opción | Función | Uso |
+|---|---|---|
+| AP Scanner | Busca puntos de acceso: SSID, BSSID, canal, RSSI, cifrado | Inventario; detectar AP gemelo (tu SSID, otro BSSID); elegir canal |
+| Station Scanner | Busca clientes/estaciones y su AP | Ver quién está conectado a tu red; clientes desconocidos |
+| AP + Station / Scan All (upstream) | APs, clientes y quién está conectado a qué, en una pasada | Foto completa del entorno 2.4 GHz |
+| Signal / RSSI (upstream) | Fuerza de señal de un AP o cliente | Localizar físicamente un AP acercándote o alejándote |
+
+### WiFi → General
+
+| Opción | Función | Uso |
+|---|---|---|
+| Join WiFi | Conecta a una red y guarda la credencial | Requisito de Panel ContaIA y Reloj NTP; la clave no va en el firmware |
+| Select APs / Stations | Marca objetivos de las listas escaneadas | Acotar una auditoría a tu propio AP/cliente |
+| Clear Lists | Vacía listas de APs/estaciones/SSID | Empezar una sesión limpia |
+| Channel | Fija el canal de escucha | Concentrar sniffers en el canal de tu red |
+| Info (upstream) | Detalle del AP/estación seleccionado | Revisar BSSID, canal, cifrado y clientes antes de actuar |
+
+### WiFi → Attacks (upstream, solo laboratorio propio)
+
+| Opción | Función | Uso |
+|---|---|---|
+| Deauth | Envía desautenticaciones a un objetivo | Comprobar en tu red si tus clientes se reconectan y si tu monitoreo lo detecta |
+| Beacon Spam (random/list/clone) | Anuncia muchos SSID falsos | Ver cómo reaccionan tus equipos y tu escáner ante ruido de SSID |
+| Probe Spam / Flood | Inunda probe requests | Probar resiliencia de tu AP en laboratorio |
+| Evil Portal | Portal cautivo falso | Entrenar reconocimiento de portales falsos con tu propio equipo |
+| Rickroll / Funny (upstream) | Beacons con SSID de broma | Demostración inofensiva en tu laboratorio |
 
 ## Bluetooth (BLE)
 
-| Opción | Qué hace | Para qué sirve |
+| Opción | Función | Uso |
 |---|---|---|
-| BLE scan / sniff | Lista dispositivos BLE que anuncian: nombre, MAC, RSSI | Ver qué hay alrededor; dispositivos desconocidos cerca |
-| FindMy sniff | Escucha anuncios tipo AirTag/FindMy | Detectar rastreadores cercanos |
-| Panel BLE Defensivo | Resumen en pantalla de los BLE vistos (propio de Frijol) | Vistazo rápido sin entrar al sniffer |
+| Panel BLE Defensivo (Frijol) | Resumen de BLE cercanos y rastreadores vistos | Vistazo rápido sin entrar al sniffer |
+| Sniffers | Submenú de escucha BLE | Ver tabla siguiente |
+| Attacks (upstream) | Spam de anuncios BLE | Solo laboratorio propio |
 
-## Paneles (propios de Frijol)
+### Bluetooth → Sniffers
 
-- **ContaIA:** semáforo de contaia.site / academy / api usando
-  el Wi-Fi guardado.
-- **Reloj NTP:** hora por red (requiere Join WiFi antes).
-- **BLE Defensivo:** ver tabla Bluetooth.
-- **Sistema / SD:** MAC, tamaño de SD detectada, estado Wi-Fi.
-- **Módulos CC1101/LoRa/NFC:** informativo; sin módulo
-  conectado esas funciones no hacen nada.
-- **Ayuda Navegación:** cómo moverse por los menús.
+| Opción | Función | Uso |
+|---|---|---|
+| BLE Sniff | Lista anuncios BLE: nombre, MAC, RSSI | Ver qué dispositivos hay alrededor; desconocidos persistentes |
+| FindMy Sniff | Escucha anuncios tipo AirTag/FindMy | Detectar rastreadores cercanos |
+| Skimmer Sniff (upstream) | Busca firmas BLE de skimmers de tarjetas | Revisión defensiva en cajeros/gasolineras, sin tocar nada |
+| Flipper / dispositivo (upstream) | Detecta anuncios de dispositivos conocidos | Saber si hay otra herramienta similar cerca |
 
-## Recon y Sistema
+### Bluetooth → Attacks (upstream, solo laboratorio propio)
 
-- **Recon** agrupa scanners y sniffers para ir directo a
-  reconocimiento sin pasar por cada categoría.
-- **Sistema:** información del dispositivo, SD, ajustes y
-  reinicio.
+| Opción | Función | Uso |
+|---|---|---|
+| BLE Spam (Apple/Samsung/Google/Windows) | Anuncios que disparan avisos de emparejamiento en teléfonos | Comprobar en tus propios teléfonos que no aceptan emparejamientos solos |
+
+## Paneles (Frijol)
+
+| Opción | Función | Uso |
+|---|---|---|
+| ContaIA | Mide conexión TCP 443 a contaia.site/academy/api con el Wi-Fi guardado | Semáforo de tus servicios en la pantalla de la placa |
+| Reloj NTP | Sincroniza hora por NTP (America/Mexico_City) | Reloj de escritorio; requiere Join WiFi |
+| Canales 2.4 GHz | Redes por canal y canal recomendado | Mover tu AP al canal libre |
+| Red Defensiva | Línea base de APs en NVS; AP nuevos, abiertos y SSID gemelos | Vigilancia de cambios en tu entorno Wi-Fi |
+| BLE Defensivo | BLE cercanos y conteo de rastreadores | Contra-vigilancia rápida |
+| Sistema / SD | Firmware, heap libre, tiempo encendida, temperatura del chip, MAC, SD y estado Wi-Fi | Diagnóstico de la placa |
+| Frijoloso | Estado tipo mascota según Wi-Fi/SD/BLE vistos | Vistazo simpático del estado general |
+| Sensores I2C | Escanea el bus I2C (SDA33/SCL32), marca el táctil 0x15 y busca BME280 | Verificar sensores conectados sin multímetro |
+| Modulos CC1101/LoRa/NFC | Pinout esperado de cada módulo; sin sonda no inventa datos | Referencia de cableado antes de conectar módulos |
+| Calibracion Touch | 4 cruces en esquinas; mide desvío promedio X/Y y guarda en NVS | Comprobar el mapeo del CST816D en la propia placa |
+| Ayuda Navegacion | Resumen de navegación por menús | Recordatorio sin salir a la guía |
+| Acerca de | Versión Frijol, base Marauder, placa y pantalla | Identificar qué firmware corre |
+
+## Recon
+
+| Opción | Función | Uso |
+|---|---|---|
+| Scanners / Sniffers agrupados | Acceso directo a reconocimiento Wi-Fi/BLE | Observación rápida del aire: APs, clientes, deauth, BLE |
+| Wardriving (upstream, con GPS) | Registro de redes con posición | No aplica en esta placa sin GPS; sin posición solo queda el inventario |
+
+## Sistema
+
+| Opción | Función | Uso |
+|---|---|---|
+| Settings / Ajustes (upstream) | Brillo, guardar PCAP en SD, canal, LED y opciones de escaneo | Adaptar la placa a tu sesión antes de escanear |
+| Panel Sistema/SD (Frijol) | Igual que Paneles → Sistema / SD | Diagnóstico sin salir de Sistema |
+| Calibracion Touch (Frijol) | Igual que Paneles → Calibracion Touch | Medir desvío del táctil |
+| Ayuda Navegacion (Frijol) | Ayuda en pantalla | Consulta rápida |
+| Acerca de Frijol (Frijol) | Versión y placa | Identificar el firmware |
+| Geofences (upstream, con GPS) | Zonas geográficas para acciones | No aplica sin GPS en esta placa |
 
 ## Uso desde Ubuntu (monitor, nicemcu-frijol ≥ 2.1.0)
 
@@ -65,43 +151,54 @@ Marauder corriendo, a **115200 baudios**:
 nicemcu-frijol monitor --port /dev/ttyUSB0 --send help
 ```
 
-O la ventana **Monitor MCU** de la app Tkinter. Comandos
-útiles de la CLI de Marauder:
+O la ventana **Monitor MCU** de la app Tkinter, con botones
+rápidos `help`, `scanap`, `list -a` y `stopscan`, envío de
+comandos, Ctrl-C, reinicio de placa y registro a archivo.
 
-| Comando | Qué hace |
-|---|---|
-| `help` | Lista todos los comandos |
-| `scanap` | Busca puntos de acceso |
-| `list -a` | Muestra los AP encontrados |
-| `stopscan` | Detiene el escaneo en curso |
-| `channel` + `packetcount` | Actividad de paquetes por canal |
-| `sniffdeauth` | Vigila expulsiones de clientes (deauth) |
-| `sniffesp` | Detecta otros ESP en modo promiscuo |
-| `blescan` | Lista dispositivos BLE cercanos |
+Comandos CLI habituales (la lista exacta de tu build la da
+`help`; en versiones upstream recientes `scanap`/`scansta` se
+sustituyeron por `sniffbeacon`/`scanall`):
 
-El monitor guarda registro a archivo con `--log` (o el botón
-de guardar en la ventana), así que cada sesión de escaneo
-queda documentada.
+| Comando | Función | Uso |
+|---|---|---|
+| `help` | Lista comandos | Confirmar qué acepta tu build |
+| `scanap` / `sniffbeacon` | Busca/anuncia APs | Inventario de redes |
+| `scanall` | APs, clientes y asociaciones | Foto completa 2.4 GHz |
+| `list -a` | Lista APs encontrados | Revisar SSID/BSSID/canal/RSSI |
+| `list -c` / `list -s` | Lista clientes/estaciones | Clientes de tu red |
+| `select` | Marca objetivos por índice | Acotar la auditoría a lo tuyo |
+| `channel` | Fija o muestra el canal | Escuchar el canal de tu AP |
+| `packetcount` | Paquetes por canal | Canal cargado vs libre |
+| `sniffdeauth` | Vigila desautenticaciones | Detectar expulsiones en tu red |
+| `sniffprobe` | Escucha probe requests | SSID que buscan los clientes |
+| `sniffpmkid` | Captura PMKID/EAPOL | Auditoría de tu propia clave |
+| `sniffraw` | Captura cruda a SD | PCAP para Wireshark |
+| `sniffesp` | Detecta otros ESP en promiscuo | Herramientas similares cerca |
+| `blescan` | Lista BLE cercanos | Dispositivos y rastreadores |
+| `stopscan` | Detiene lo que esté en marcha | Parar cualquier escaneo/sniffer |
+| `clearlist` | Vacía listas | Sesión limpia |
+| `reboot` | Reinicia la placa | Recuperar un estado raro |
 
 ## Flujo defensivo típico
 
-1. `scanap` + `list -a`: inventario de APs; anota tu BSSID y
-   canal. Si tu SSID aparece con otro BSSID, sospecha gemelo.
-2. `packetcount` en canales 1, 6 y 11: elige el menos cargado
-   para tu AP.
-3. `sniffdeauth` un rato: si hay ráfagas de deauth contra tu
-   red, alguien está probando herramientas cerca.
-4. `blescan`: BLE desconocidos persistentes cerca de tu
-   equipo merecen una segunda mirada.
-5. Guarda el registro del monitor con fecha: es tu evidencia
-   de qué había en el aire y cuándo.
+1. `scanap` + `list -a` (o Panel Red Defensiva): inventario de
+   APs; anota tu BSSID y canal. Si tu SSID aparece con otro
+   BSSID, sospecha gemelo. Guarda la línea base de tu casa.
+2. Panel Canales 2.4 o `packetcount` en 1, 6 y 11: elige el
+   canal menos cargado para tu AP.
+3. `sniffdeauth` un rato: ráfagas de deauth contra tu red =
+   alguien probando herramientas cerca.
+4. `blescan` o Panel BLE Defensivo: BLE desconocidos
+   persistentes o rastreadores merecen segunda mirada.
+5. Guarda el registro del monitor con fecha: evidencia de qué
+   había en el aire y cuándo.
 
 ## Pantalla y táctil
 
-Si el toque responde en otra esquina o los colores se ven
-invertidos, usa el calibrador de la app de Ubuntu
-(`nicemcu-frijol calibrate` o el botón **Calibrar pantalla**):
-el CST816D es capacitivo absoluto y lo que se ajusta es el
-mapeo (swap X/Y, espejos), la inversión y el orden RGB. El
-perfil resultante se aplica al recompilar el firmware; los
-binarios ya compilados no lo leen al arrancar.
+En la placa: **Paneles → Calibracion Touch** mide el desvío en
+4 esquinas. Desde Ubuntu: `nicemcu-frijol calibrate` o el botón
+**Calibrar pantalla** calcula el mapeo completo (swap X/Y,
+espejos, inversión, orden RGB) para cualquier firmware y lo
+exporta para recompilar. El CST816D es capacitivo absoluto: no
+se calibra como un resistivo, se ajusta su mapeo; los binarios
+ya compilados no leen el perfil al arrancar.
