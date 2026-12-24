@@ -9,15 +9,15 @@ valido con cualquier firmware instalado (marauder/panel/bruce/otro).
 
 Sin argumentos abre la ventana grafica. CLI:
   nicemcu-frijol list
-  nicemcu-frijol verify [--function marauder|panel|bruce]
+  nicemcu-frijol verify [--function marauder|panel|bruce|media]
   nicemcu-frijol ports
   nicemcu-frijol detect  --port /dev/ttyUSB0
   nicemcu-frijol backup  --port /dev/ttyUSB0 [--out respaldo.bin]
-  nicemcu-frijol flash   --port /dev/ttyUSB0 --function marauder|panel|bruce
+  nicemcu-frijol flash   --port /dev/ttyUSB0 --function marauder|panel|bruce|media
   nicemcu-frijol restore --port /dev/ttyUSB0 --in respaldo.bin
   nicemcu-frijol monitor --port /dev/ttyUSB0 [--baud 115200]
                          [--log archivo] [--send CMD ...] [--reset]
-  nicemcu-frijol calibrate [--firmware marauder|panel|bruce|otro]
+  nicemcu-frijol calibrate [--firmware marauder|panel|bruce|media|otro]
                            [--show] [--export [archivo]]
 Uso previsto: solo laboratorio y redes propias o autorizadas.
 """
@@ -38,7 +38,7 @@ import time
 import tty
 
 APP = "nicemcu-frijol"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 VENDOR = "/usr/lib/nicemcu-frijol/vendor"
 SHARE = "/usr/share/nicemcu-frijol"
 FLASH_SIZE = 0x400000  # 4 MB
