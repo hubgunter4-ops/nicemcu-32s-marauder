@@ -28,6 +28,7 @@ import glob
 import hashlib
 import json
 import os
+import shutil
 import select
 import struct
 import subprocess
@@ -38,7 +39,7 @@ import time
 import tty
 
 APP = "nicemcu-frijol"
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 VENDOR = "/usr/lib/nicemcu-frijol/vendor"
 SHARE = "/usr/share/nicemcu-frijol"
 FLASH_SIZE = 0x400000  # 4 MB
@@ -762,6 +763,59 @@ def do_calibrate(args, input_fn=input, print_fn=print):
     return 0
 
 
+# ---------- Visor SD + unzip (igual que Media OS en placa) ----------
+def sd_candidates():
+    """Montajes probables de SD/USB en Ubuntu."""
+    roots=[]
+    user=os.environ.get("USER","")
+    for base in (f"/media/{user}", f"/run/media/{user}", "/media", "/mnt"):
+        try:
+            for e in sorted(os.listdir(base)):
+                full=os.path.join(base,e)
+                if os.path.isdir(full) and full not in roots: roots.append(full)
+        except OSError: pass
+    return roots
+
+def list_sd(path):
+    """[(nombre, es_dir, tamano)] ordenado carpetas primero."""
+    out=[]
+    for e in os.scandir(path):
+        try: size=0 if e.is_dir() else e.stat().st_size
+        except OSError: size=0
+        out.append((e.name, e.is_dir(), size))
+    return sorted(out, key=lambda t:(not t[1], t[0].lower()))
+
+def unzip_sd(zip_path, log=print):
+    """Descomprime a <carpeta>/<nombre>/ como el SO. Anti path-traversal,
+    CRC verificado por zipfile, sin cifrado. Devuelve (ok, fallos, destino)."""
+    import zipfile
+    base=os.path.splitext(os.path.basename(zip_path))[0]
+    dest=os.path.join(os.path.dirname(os.path.abspath(zip_path)), base)
+    os.makedirs(dest, exist_ok=True)
+    ok=fail=0
+    with zipfile.ZipFile(zip_path) as z:
+        for info in z.infolist():
+            name=info.filename.replace("\\","/")
+            parts=[x for x in name.split("/") if x not in ("",".","..")]
+            if not parts or name.endswith("/"): continue
+            if info.flag_bits & 0x1:
+                log(f"  SALTA (cifrado): {name}"); fail+=1; continue
+            target=os.path.join(dest,*parts)
+            if os.path.commonpath([dest,target])!=dest:
+                log(f"  SALTA (fuera de destino): {name}"); fail+=1; continue
+            try:
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with z.open(info) as src, open(target,"wb") as fh:
+                    shutil.copyfileobj(src,fh)  # zipfile verifica CRC al leer
+                log(f"  ok {name} ({info.file_size} bytes)"); ok+=1
+            except Exception as exc:
+                log(f"  FALLO {name}: {exc}"); fail+=1
+                try: os.remove(target)
+                except OSError: pass
+    log(f"UNZIP listo: {ok} ok, {fail} fallos -> {dest}")
+    return ok, fail, dest
+
+
 def cli(argv):
     p = argparse.ArgumentParser(prog=APP, description=__doc__)
     p.add_argument("--version", action="version",
@@ -793,6 +847,9 @@ def cli(argv):
                     help="Reiniciar la placa al conectar")
     sp.add_argument("--timeout", type=float,
                     help="Salir tras N segundos (scripts/pruebas)")
+    sp = sub.add_parser("sd", help="Visor SD: listar y descomprimir ZIP")
+    sp.add_argument("accion", choices=("list","unzip"))
+    sp.add_argument("ruta", nargs="?", help="Carpeta SD o archivo .zip")
     sp = sub.add_parser("calibrate",
                         help="Calibrar pantalla con cualquier firmware")
     sp.add_argument("--firmware", choices=CALIBRATE_FIRMWARES)
@@ -838,6 +895,20 @@ def cli(argv):
         print(f"ERROR: {exc} (¿esta instalado el paquete con sus "
               "firmwares?)", file=sys.stderr)
         return 1
+    if a.cmd == "sd":
+        try:
+            if a.accion=="list":
+                ruta=a.ruta or (sd_candidates() or ["."])[0]
+                print(ruta)
+                for name,isdir,size in list_sd(ruta):
+                    print(f"{'[DIR] ' if isdir else '      '}{name}"
+                          + ("" if isdir else f"  {size} bytes"))
+                return 0
+            if not a.ruta: print("Falta el .zip",file=sys.stderr); return 1
+            ok,fail,_=unzip_sd(a.ruta)
+            return 0 if ok and not fail else 1
+        except (OSError,ValueError) as exc:
+            print(f"ERROR: {exc}",file=sys.stderr); return 1
     if a.cmd == "monitor":
         return do_monitor(a.port, a.baud, log_path=a.log, send=a.send,
                           reset=a.reset, timeout=a.timeout)
@@ -1258,6 +1329,62 @@ def gui():
             styled_button(btn_row, text, cmd).pack(
                 side="left", padx=4, expand=True, fill="x")
 
+    def open_sd():
+        win = tk.Toplevel(root)
+        win.title("Visor SD - descomprimir como en el SO")
+        win.configure(bg=BG); win.geometry("820x620"); win.minsize(680,480)
+        state={"path":""}
+        top=tk.Frame(win,bg=PANEL); top.pack(fill="x",padx=12,pady=8)
+        tk.Label(top,text="SD / carpeta:",bg=PANEL,fg=TXT).pack(side="left",padx=6,pady=6)
+        path_var=tk.StringVar()
+        combo_sd=ttk.Combobox(top,textvariable=path_var,width=44)
+        combo_sd["values"]=sd_candidates(); combo_sd.pack(side="left",padx=4)
+        if combo_sd["values"]: path_var.set(combo_sd["values"][0])
+        lst=tk.Listbox(win,bg="#02060b",fg=TEAL,font=("DejaVu Sans Mono",10),
+                       selectbackground=PANEL,selectforeground=TXT)
+        lst.pack(fill="both",expand=True,padx=12,pady=6)
+        entries=[]
+        def show(path):
+            try: items=list_sd(path)
+            except OSError as exc:
+                messagebox.showerror("Visor SD",str(exc),parent=win); return
+            state["path"]=path; path_var.set(path); entries.clear(); lst.delete(0,"end")
+            for name,isdir,size in items:
+                entries.append((name,isdir))
+                lst.insert("end",("[DIR]  " if isdir else "       ")+name
+                           +("" if isdir else f"   {size} bytes"))
+            log(f"SD: {path} ({len(items)} entradas)")
+        def selected():
+            sel=lst.curselection()
+            return entries[sel[0]] if sel else None
+        def on_open(_e=None):
+            it=selected()
+            if not it: return
+            name,isdir=it; full=os.path.join(state["path"],name)
+            if isdir: show(full)
+            elif name.lower().endswith(".zip"): on_unzip()
+        def on_unzip():
+            it=selected()
+            if not it or it[1] or not it[0].lower().endswith(".zip"):
+                messagebox.showwarning("Unzip","Elige un archivo .zip de la SD.",parent=win); return
+            full=os.path.join(state["path"],it[0])
+            if not messagebox.askyesno("Descomprimir",
+                    f"{it[0]} -> {os.path.splitext(full)[0]}/\n¿Continuar?",parent=win): return
+            def job():
+                unzip_sd(full,log); win.after(0,lambda: show(state["path"]))
+            worker(job)
+        lst.bind("<Double-Button-1>",on_open)
+        row=tk.Frame(win,bg=BG); row.pack(fill="x",padx=12,pady=(0,12))
+        for text,cmd in (("Abrir SD/carpeta",lambda: show(path_var.get().strip())),
+                         ("Examinar...",lambda: (lambda d: d and show(d))(
+                             filedialog.askdirectory(parent=win,title="Carpeta de la SD"))),
+                         ("Subir",lambda: show(os.path.dirname(state["path"]) or "/")),
+                         ("Descomprimir ZIP",on_unzip),
+                         ("Refrescar",lambda: show(state["path"] or path_var.get()))):
+            styled_button(row,text,cmd).pack(side="left",padx=4,expand=True,fill="x")
+        if path_var.get(): show(path_var.get())
+
+
     btns = tk.Frame(root, bg=BG)
     btns.pack(fill="x", padx=16, pady=(0, 4))
     for text, cmd in (("Refrescar puertos", refresh_ports),
@@ -1272,7 +1399,8 @@ def gui():
     btns2 = tk.Frame(root, bg=BG)
     btns2.pack(fill="x", padx=16, pady=(0, 12))
     for text, cmd in (("Monitor MCU", open_monitor),
-                      ("Calibrar pantalla", open_calibrate)):
+                      ("Calibrar pantalla", open_calibrate),
+                      ("Visor SD / Unzip", open_sd)):
         styled_button(btns2, text, cmd).pack(
             side="left", padx=4, pady=4, expand=True, fill="x")
 

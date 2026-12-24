@@ -1,23 +1,22 @@
-# NiceMCU_32S — Frijol 2.2.2 (Marauder / Panel ContaIA / Bruce / Media OS)
+# NiceMCU_32S — Frijol 2.3.0 (Marauder / Panel ContaIA / Bruce / Media OS)
 
 Paquete unificado por funciones para NiceMCU_32S DEV2.0 (ESP32 clásico, ST7789, CST816D, SD).
 
-## Novedades 2.2.2 — deslizar para pasar archivo
+## Novedades 2.3.0 — Visor SD en el panel
 
-- **Frijol Media OS 1.2.0**: deslizar **izquierda = siguiente**, **derecha = anterior** en visor JPG, video MJPEG y menú (salta ZIP al pasar). Toque/BOOT sale del visor o abre en menú. Umbral 40 px.
-- JPG + MJPEG (~12 fps) desde SD `/media`, unzip en placa. MP4/H.264 no va directo sin PSRAM: convertir en PC a MJPEG 320×240. Sin audio.
-- Compilado verde: Flash 417,452 B (13.3%), RAM 81,316 B (24.8%). Merged 483,392 B, SHA-256 `42df9ef8517112d73c094f569f639dbc2ffc228604e2f55b8d259eea5ccdca6a`.
-- Sin probar aún en placa real el gesto (orientación táctil espejada: si sale invertido, se corrige el signo).
+- Botón **«Visor SD / Unzip»** en NiceMCU Frijol: detecta SD montadas (`/media/<usuario>`, `/run/media/<usuario>`), lista archivos/carpetas con tamaño, navega (doble clic, Subir) y **descomprime ZIP igual que Media OS en placa**: a `<carpeta>/<nombre>/`, CRC verificado, anti path-traversal, sin cifrado.
+- CLI: `nicemcu-frijol sd list [ruta]` y `nicemcu-frijol sd unzip archivo.zip`.
+- Incluye Media OS 1.2.0: deslizar izquierda/derecha pasa de archivo en visor JPG, video MJPEG y menú.
 
 ## Instalación (HP 205)
 
-Paquete vigente `nicemcu-frijol_2.2.2_all.deb` (4824668 bytes, SHA-256 `7885b9f85fc81e7ec47823b5a3624b00da92b528acd6ab9a3df99f7fb73d4254`), en partes base64 en este repo:
+Paquete `nicemcu-frijol_2.3.0_all.deb` (4827778 bytes, SHA-256 `563e0f2dc51f8cfdce80fbea4d57268786f557183dd503ede1b5d2296fa1b442`), en partes base64:
 
 ```bash
 git pull
-cat nicemcu-frijol_2.2.2_all.deb.b64.part* | base64 -d > nicemcu-frijol_2.2.2_all.deb
-sha256sum -c nicemcu-frijol_2.2.2_all.deb.sha256
-sudo apt install ./nicemcu-frijol_2.2.2_all.deb
+cat nicemcu-frijol_2.3.0_all.deb.b64.part* | base64 -d > nicemcu-frijol_2.3.0_all.deb
+sha256sum -c nicemcu-frijol_2.3.0_all.deb.sha256
+sudo apt install ./nicemcu-frijol_2.3.0_all.deb
 nicemcu-frijol
 ```
 
